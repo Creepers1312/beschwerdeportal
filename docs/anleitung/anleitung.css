@@ -1,0 +1,89 @@
+/* Anleitung zum Beschwerdeportal – ohne JavaScript, damit sie unter der strengen CSP des internen Bereichs läuft.
+   Die Akzentfarbe kommt in der App aus /farbe.css (--akzent), sonst gilt der Standard. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f4f4,#121821);--panel:light-dark(#fff,#1a2330);--ink:light-dark(#1f1f1f,#e9edf2);--leise:light-dark(#5f6368,#a3adba);
+  --linie:light-dark(#dddddd,#2c3847);--band:var(--akzent,#0e7490);--band-dunkel:color-mix(in srgb,var(--band) 78%,#000);
+  --punkt:var(--band);--link:light-dark(var(--band-dunkel),color-mix(in srgb,var(--band) 45%,#fff));
+  --hell:light-dark(color-mix(in srgb,var(--band) 10%,#fff),color-mix(in srgb,var(--band) 25%,#121821));
+  --warn:light-dark(#8a4b00,#f2b866);--warn-bg:light-dark(#fff3e0,#3a2a12)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Calibri,Carlito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+img,video{display:block;max-width:100%;height:auto}
+h1,h2,h3{line-height:1.15;margin:0}
+code{font:15px ui-monospace,Consolas,monospace;background:var(--hell);padding:1px 6px;border-radius:5px}
+
+/* Kopfband */
+.kopf{background:var(--band);color:#fff}
+.kopf-innen{max-width:1240px;margin:0 auto;padding:28px 20px 40px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:center}
+.kopf img.logo{max-width:220px;max-height:60px;width:auto;margin-bottom:24px}
+.kopf .marke-name{font-weight:700;font-size:20px;margin:0 0 24px;color:#fff}
+.kopf h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;letter-spacing:-.01em}
+.kopf p{font-size:19px;max-width:30em;color:rgb(255 255 255 / .9);margin:16px 0 26px}
+.wege{display:flex;flex-wrap:wrap;gap:10px}
+.wege a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;color:var(--band-dunkel);text-decoration:none;font-weight:700}
+.wege a.zweit{background:transparent;color:#fff;border:2px solid rgb(255 255 255 / .6)}
+a:focus-visible,summary:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.kopf figure{margin:0;background:var(--band-dunkel);border-radius:14px;padding:8px;box-shadow:0 20px 50px rgb(0 0 0 / .3)}
+.kopf video{border-radius:8px;width:100%;background:#000}
+.kopf figcaption{color:rgb(255 255 255 / .85);font-size:14px;padding:8px 6px 2px}
+
+/* Inhaltsleiste */
+.nav{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--linie)}
+.nav .scroll{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:2px 4px;padding:8px 14px}
+.nav a{flex:none;padding:7px 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;white-space:nowrap}
+.nav a:hover{background:var(--hell);color:var(--link)}
+@media(max-width:900px){.nav{position:static}html{scroll-padding-top:16px}}
+
+main{max-width:1240px;margin:0 auto;padding:0 20px 60px}
+section{padding:56px 0 8px;border-bottom:1px solid var(--linie)}
+section:last-of-type{border-bottom:0}
+.teil{margin:0 0 6px}
+h2{font-size:clamp(28px,3.4vw,38px)}
+h3{font-size:22px;margin:40px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.einleitung{font-size:19px;color:var(--leise);max-width:46em;margin:10px 0 26px}
+
+.zeile{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:start;margin:26px 0}
+.zeile.umgekehrt{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.zeile.umgekehrt>.text{order:2}
+@media(max-width:860px){.kopf-innen,.zeile,.zeile.umgekehrt{grid-template-columns:minmax(0,1fr);gap:20px}.zeile.umgekehrt>.text{order:0}}
+.text p{margin:0 0 12px}
+
+ol.schritte{list-style:none;padding:0;margin:0 0 14px;counter-reset:s}
+ol.schritte li{counter-increment:s;position:relative;padding:0 0 14px 46px}
+ol.schritte li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--punkt);color:#fff;font-weight:700;display:grid;place-items:center;font-size:16px}
+ol.schritte li b{display:block}
+ul.punkte{padding-left:20px;margin:0 0 14px}
+ul.punkte li{margin-bottom:6px}
+
+.bild{margin:0;background:var(--panel);border:1px solid var(--linie);border-radius:12px;padding:6px;box-shadow:0 6px 20px rgb(0 0 0 / .06)}
+.bild>a{display:block;border-radius:8px;overflow:hidden;cursor:zoom-in}
+.bild figcaption{font-size:14px;color:var(--leise);padding:8px 6px 2px}
+.bild video{border-radius:8px;width:100%;background:#000}
+.video-gross{max-width:900px;margin:10px 0 20px}
+.paar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:20px 0;align-items:start}
+.handys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;max-width:1000px;align-items:start}
+@media(max-width:760px){.handys{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+.hinweis{background:var(--hell);border-left:4px solid var(--punkt);border-radius:0 10px 10px 0;padding:12px 16px;margin:14px 0}
+.hinweis.warn{background:var(--warn-bg);border-color:#e3a33b}
+.hinweis b:first-child{display:block;margin-bottom:2px}
+.marke{display:inline-block;padding:1px 8px;border-radius:6px;font-size:14px;font-weight:700;background:var(--hell);color:var(--link)}
+
+table.rollen{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;border:1px solid var(--linie)}
+.rollen th,.rollen td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--linie);vertical-align:top}
+.rollen thead th{background:var(--hell);font-size:15px}
+.rollen tr:last-child td{border-bottom:0}
+.rollen td:first-child{font-weight:700;white-space:nowrap}
+
+details.frage{background:var(--panel);border:1px solid var(--linie);border-radius:10px;margin:0 0 10px}
+details.frage summary{cursor:pointer;padding:12px 16px;font-weight:700;min-height:44px}
+details.frage div{padding:0 16px 14px}
+.fuss{color:var(--leise);font-size:14px;padding-top:30px}
+
+@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--linie)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;font-weight:700;color:var(--leise)}.rollen td:first-child{white-space:normal}}
+/* nur in der App unter /hilfe eingefügt */
+.zurueck{display:block;background:var(--band-dunkel);color:#fff;padding:8px 20px;font-weight:600;text-decoration:none}
+.zurueck:hover{text-decoration:underline}

@@ -6,6 +6,10 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Neu
+- **Anleitung mit Videos** unter „Hilfe“: bebilderte Anwenderanleitung für alle Rollen (Anmelden, Bearbeiten, Suchen,
+  Löschen, Formular und Anonymität, Benachrichtigung, Einstellungen, Mein Konto, Handy, häufige Fragen) mit fünf kurzen
+  Videos mit Sprecher und Untertiteln. Sie übernimmt Name, Logo, Farbe und die eingestellten Fristen des Portals.
+  Eine eigene `inhalte/anleitung.pdf` wird zusätzlich verlinkt.
 - **Einstellungen als Übersicht mit Kacheln**, gruppiert nach „Konten und Zugriff“ und „System“, jede Kachel mit dem
   aktuellen Stand (z. B. „2 aktiv“, „Letzte: 21.12. 02:30 · 12 vorhanden“). Mitglieder und Protokoll sind jetzt
   Kacheln der Einstellungen statt eigener Menüpunkte; E-Mail-Versand, Erscheinungsbild und Datenschutz haben eigene Seiten.
@@ -17,6 +21,16 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
   und gilt für den internen Bereich und das Formular.
 - **Schönere Mails:** mit Logo, Hausfarbe, Kennzeichen („Neue Beschwerde“, „Einladung“ …), großem Knopf und dem
   Hinweis, dass Mails nie Inhalte von Beschwerden enthalten.
+
+### Behoben
+- **Mails in Outlook 2016** (und anderen Outlook-Versionen für Windows): Schrift, Knopf und Kennzeichen erscheinen jetzt
+  wie gedacht statt in Times und ohne Abstände. Das Logo steht auf einem Band in der Hausfarbe – eine helle oder weiße
+  Fassung war auf dem hellgrauen Hintergrund bisher kaum zu sehen.
+- Nach einem Update zeigte der Browser manchmal noch das alte Aussehen (z. B. Einstellungen ohne Kacheln), bis man
+  die Seite hart neu lud. Die Stylesheets tragen jetzt ihren Änderungszeitpunkt in der Adresse.
+- Unter Windows erschienen neben den Reitern („Offen“/„Abgeschlossen“) kleine Pfeile zum Blättern.
+- Der Hinweis zu den Rollen bei den Mitgliedern nannte noch E-Mail-Versand für die Rolle „Einstellungen“
+  (ist seit der Sicherheitsprüfung Administratoren vorbehalten).
 
 ### Sicherheit (Ergebnis der Sicherheitsprüfung)
 - **Mailserver nur noch für Administratoren.** Bisher konnte die Rolle „Einstellungen“ den Mailserver umlenken und

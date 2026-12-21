@@ -38,7 +38,7 @@ $meldungen = function (): void {
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="light dark">
     <title><?= e($title ? $title . ' · ' : '') ?><?= e(app_name()) ?></title>
-    <link rel="stylesheet" href="/assets/app.css?v=3">
+    <link rel="stylesheet" href="/assets/app.css?v=<?= (int) @filemtime(dirname(__DIR__) . '/public/assets/app.css') ?>">
     <?php if ($farbe): ?><link rel="stylesheet" href="/farbe.css?v=<?= e(substr(md5($farbe), 0, 8)) ?>"><?php endif; ?>
     <?php $symbol = Logo::symbolUrl(); ?><link rel="icon" href="<?= e($symbol) ?>" type="<?= str_ends_with(strtok($symbol, '?'), '.svg') ? 'image/svg+xml' : 'image/png' ?>">
     <?php if (!str_ends_with(strtok($symbol, '?'), '.svg')): ?><link rel="apple-touch-icon" href="<?= e($symbol) ?>"><?php endif; ?>

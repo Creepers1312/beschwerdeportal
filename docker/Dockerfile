@@ -60,6 +60,8 @@ COPY docker/entrypoint-intern.sh /usr/local/bin/entrypoint-intern.sh
 COPY intern/ /var/www/intern/
 COPY --from=vendor /build/vendor /var/www/intern/vendor
 COPY db/ /var/www/db/
+# Anleitung mit Bildern und Videos (Hilfe)
+COPY docs/anleitung/ /var/www/hilfe/
 RUN chmod 755 /usr/local/bin/entrypoint-intern.sh && rm -rf /var/www/intern/tests
 WORKDIR /var/www/intern
 USER www-data

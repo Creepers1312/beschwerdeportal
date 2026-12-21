@@ -31,7 +31,7 @@
                 <option value="<?= $r ?>"<?= $m['rolle'] === $r ? ' selected' : '' ?>><?= e($titel) ?></option>
             <?php endforeach; ?>
         </select>
-        <span class="feldhinweis">Mitglied: Beschwerden bearbeiten · Einstellungen: zusätzlich E-Mail-Versand und Logo · Administrator: zusätzlich Mitglieder und Protokoll</span>
+        <span class="feldhinweis">Mitglied: Beschwerden bearbeiten · Einstellungen: zusätzlich Erscheinungsbild und Datenschutz · Administrator: zusätzlich Mitglieder, E-Mail-Versand, Sicherungen und Protokoll</span>
     </label>
     <label class="check"><input type="checkbox" name="benachrichtigen" value="1"<?= $m['benachrichtigen'] ? ' checked' : '' ?>>
         <span><b>Mail bei neuen Beschwerden</b><small>Die Mail enthält keine Inhalte, nur einen Hinweis mit Link.</small></span></label>

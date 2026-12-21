@@ -8,7 +8,7 @@
     <meta name="referrer" content="no-referrer">
     <meta name="color-scheme" content="light dark">
     <title><?= e(app_name()) ?></title>
-    <link rel="stylesheet" href="/assets/extern.css?v=4">
+    <link rel="stylesheet" href="/assets/extern.css?v=<?= (int) @filemtime(dirname(__DIR__) . '/public/assets/extern.css') ?>">
     <?php if ($farbe): ?><link rel="stylesheet" href="/farbe.css?v=<?= e(substr(md5($farbe), 0, 8)) ?>"><?php endif; ?>
     <?php $symbol = symbol_url(); ?><link rel="icon" href="<?= e($symbol) ?>" type="<?= str_ends_with(strtok($symbol, '?'), '.svg') ? 'image/svg+xml' : 'image/png' ?>">
     <?php if (!str_ends_with(strtok($symbol, '?'), '.svg')): ?><link rel="apple-touch-icon" href="<?= e($symbol) ?>"><?php endif; ?>

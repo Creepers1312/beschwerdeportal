@@ -121,6 +121,15 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   ok(await pi.locator('.meldung.fehler').isVisible(), 'falsches Passwort abgelehnt');
   await pi.fill('#email', ADMIN.toUpperCase()); await pi.fill('#passwort', PW); await pi.click('button.btn.primaer');
   ok(await pi.locator('h1').innerText() === 'Beschwerden', 'Anmeldung (E-Mail ohne Groß-/Kleinschreibung)');
+  {
+    // Hilfe: Anleitung mit Bildern und Videos
+    await pi.goto(INT + '/hilfe');
+    ok((await pi.locator('h1').innerText()).includes('So funktioniert'), 'Hilfe zeigt die Anleitung');
+    const src = await pi.locator('video').first().getAttribute('src');
+    const v = await pi.request.get(INT + src, { headers: { Range: 'bytes=0-99' } });
+    ok(src.startsWith('/hilfe-dateien/') && v.status() === 206 && v.headers()['content-type'] === 'video/mp4', 'Video der Anleitung abspielbar');
+    await pi.goto(INT + '/');
+  }
   const zeile = (b) => pi.locator('a.fall', { hasText: b });
   ok(await zeile(betreff.eins).evaluate(a => a.closest('tr').classList.contains('ungelesen')), 'neue Beschwerde als ungelesen markiert');
   await bild(pi, 'intern-uebersicht');

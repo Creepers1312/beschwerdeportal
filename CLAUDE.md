@@ -69,7 +69,7 @@ docker/   Dockerfile mit Zielen `intern`, `extern` und `sicherung` (intern + pg_
 ## Gestaltung
 - Einstellungen = Übersicht mit Kacheln (`.gruppe`, `.kacheln`, `a.kachel`, `.kachel.warn`) wie die Verwaltung im
   Besucherbuch; jede Kachel eine eigene Seite mit Zurück-Link (`.zurueck`). Neue Verwaltungspunkte dort als Kachel.
-- Mails (`App\Mailer::senden`): Tabellenlayout mit Inline-Styles (nur in Mails erlaubt), Logo als `cid:logo`,
+- Mails (`App\Mailer::senden`): Tabellenlayout mit Inline-Styles (nur in Mails erlaubt), Logo als `cid:logo` auf einem Kopfband in der Hausfarbe; Outlook-tauglich (Schrift an jedem Element, Abstände nur an `td`, `bgcolor`, Knopf per Rahmen),
   Hausfarbe, Kennzeichen `$marke`, nie Inhalte von Beschwerden.
 - Design angelehnt an das Besucherbuch: Seitenleiste `.seite` in der Akzentfarbe, mobil `.oben` + `.tabbar`,
   Bausteine `.karte`, `.btn.primaer`, `table.liste.stack`, `.tabs`, `.chip`, `.zweispaltig`, extern `.kopf`.
@@ -85,6 +85,15 @@ docker/   Dockerfile mit Zielen `intern`, `extern` und `sicherung` (intern + pg_
   Dritten (Anonymität).
 - Akzentfarbe (Oberfläche > `AKZENT_FARBE` > CSS-Standard) wird als `/farbe.css?v=…` ausgeliefert (geprüft auf `#rrggbb`),
   Logo als `/logo.png` (Datenbank > `inhalte/logo.png`).
+
+## Anleitung (Hilfe)
+- `docs/anleitung/index.html` + `anleitung.css` + `medien/` (CC BY 4.0), im Image `intern` unter `/var/www/hilfe`
+  (`.dockerignore`: `!docs/anleitung`). `HilfeController::index` liefert sie nach der Anmeldung mit Name, Logo, Symbol,
+  `farbe.css`, Zurück-Link und Werten aus der .env (`<span class="wert-…">`); Apache-Alias `/hilfe-dateien/`, CSP
+  `media-src 'self'`. **Kein JavaScript** in der Anleitung (Bilder als Links, `data-l` an Tabellenzellen fest eingetragen).
+- Bilder/Videos erzeugt `tests/anleitung.js` (Guard `ANLEITUNG_DEMO=1`, Beispieldaten aus `tests/demo.php`, löscht
+  alle Mitglieder/Beschwerden – nur Testinstanz). Nach sichtbaren Änderungen an der Oberfläche neu erzeugen und Texte
+  in `index.html` anpassen. Stimme: Piper „thorsten-high“ (huggingface.co).
 
 ## Testen
 - Lokal ohne Docker: Postgres-Container (`postgres:17-alpine`, über `mirror.gcr.io` falls Docker Hub limitiert),
