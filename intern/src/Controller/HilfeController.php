@@ -24,11 +24,22 @@ final class HilfeController
         readfile($f);
     }
 
-    /** Logo aus ./inhalte/logo.png (ohne Anmeldung, für die Anmeldeseite). */
+    /** Logo (Einstellungen › Erscheinungsbild oder ./inhalte/logo.png), ohne Anmeldung für die Anmeldeseite. */
     public function logo(): void
     {
-        $daten = \App\Logo::daten();
-        $datei = $daten === null ? (inhalt_datei('logo.png') ?? throw HttpException::nichtGefunden('Logo')) : null;
+        self::bild('logo');
+    }
+
+    /** Web-Symbol für den Browser-Tab (Einstellungen › Erscheinungsbild oder ./inhalte/symbol.png). */
+    public function symbol(): void
+    {
+        self::bild('symbol');
+    }
+
+    private static function bild(string $art): void
+    {
+        $daten = \App\Logo::daten($art);
+        $datei = $daten === null ? (inhalt_datei($art . '.png') ?? throw HttpException::nichtGefunden('Bild')) : null;
         header('Content-Type: image/png');
         header('X-Content-Type-Options: nosniff');
         // Mit Versionsnummer in der Adresse lange zwischenspeichern, sonst kurz

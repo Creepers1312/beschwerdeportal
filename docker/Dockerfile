@@ -1,6 +1,7 @@
 # Beschwerdeportal – ein Dockerfile, zwei Images:
 #   --target intern   interner Bereich (Betriebsrat), Migrationen, Hintergrunddienst
 #   --target extern   nur das öffentliche Formular (ohne privaten Schlüssel, ohne Lesezugriff auf die Datenbank)
+#   --target sicherung  Sicherungsdienst: wie intern, zusätzlich pg_dump und age
 # Beide laufen als www-data auf Port 8080, mit schreibgeschütztem Dateisystem (siehe docker-compose.yml).
 
 FROM composer:2 AS vendor
@@ -66,3 +67,16 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD curl -fsS -o /dev/null http://127.0.0.1:8080/gesund || exit 1
 ENTRYPOINT ["entrypoint-intern.sh"]
 CMD ["apache2-foreground"]
+
+# --- Sicherungsdienst ---------------------------------------------------------------------------
+# pg_dump in der Version des Datenbankservers (PostgreSQL 17) und age für verschlüsselte Sicherungen
+FROM intern AS sicherung
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-client-17 age \
+ && rm -rf /var/lib/apt/lists/*
+COPY docker/php-sicherung.ini /usr/local/etc/php/conf.d/zz-sicherung.ini
+USER www-data
+ENTRYPOINT []
+HEALTHCHECK --interval=60s --timeout=10s --start-period=30s CMD php bin/sicherung.php --pruefen || exit 1
+CMD ["php", "bin/sicherung.php"]

@@ -10,7 +10,8 @@
     <title><?= e(app_name()) ?></title>
     <link rel="stylesheet" href="/assets/extern.css?v=4">
     <?php if ($farbe): ?><link rel="stylesheet" href="/farbe.css?v=<?= e(substr(md5($farbe), 0, 8)) ?>"><?php endif; ?>
-    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+    <?php $symbol = symbol_url(); ?><link rel="icon" href="<?= e($symbol) ?>" type="<?= str_ends_with(strtok($symbol, '?'), '.svg') ? 'image/svg+xml' : 'image/png' ?>">
+    <?php if (!str_ends_with(strtok($symbol, '?'), '.svg')): ?><link rel="apple-touch-icon" href="<?= e($symbol) ?>"><?php endif; ?>
 </head>
 <body>
 <header class="kopf">

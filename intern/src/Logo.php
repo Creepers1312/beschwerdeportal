@@ -9,7 +9,7 @@ use App\Core\Bytes;
 use App\Core\Db;
 
 /**
- * Logo für Kopfleiste, Anmeldung und Formular. Hochgeladene Bilder werden mit GD neu als PNG kodiert
+ * Logo für Kopfleiste, Anmeldung und Formular sowie das Web-Symbol (Favicon). Hochgeladene Bilder werden mit GD neu als PNG kodiert
  * (keine Metadaten, keine eingeschleusten Inhalte) und verkleinert in der Datenbank gespeichert –
  * damit sind sie in jeder Sicherung enthalten. Ohne eigenes Logo gilt inhalte/logo.png, sonst keines.
  */
@@ -17,26 +17,26 @@ final class Logo
 {
     public const MAX_BYTES = 2 * 1024 * 1024;
     private const MAX_SEITE = 4096;
-    private const MAX_HOEHE = 160;
-    private const MAX_BREITE = 800;
+    /** Zielgröße je Art: [maximale Breite, maximale Höhe, quadratisch] */
+    private const GROESSE = ['logo' => [800, 160, false], 'symbol' => [256, 256, true]];
 
-    /** @var array{breite: int, hoehe: int, version: int}|false|null */
-    private static array|false|null $info = null;
+    /** @var array<string, array{breite: int, hoehe: int, version: int}|false> */
+    private static array $info = [];
 
     /** @return array{breite: int, hoehe: int, version: int}|null */
-    public static function info(): ?array
+    public static function info(string $art = 'logo'): ?array
     {
-        if (self::$info === null) {
-            self::$info = false;
+        if (!isset(self::$info[$art])) {
+            self::$info[$art] = false;
             try {
-                $z = Db::one("SELECT breite, hoehe, extract(epoch FROM geaendert)::bigint AS version FROM bild WHERE art = 'logo'");
+                $z = Db::one('SELECT breite, hoehe, extract(epoch FROM geaendert)::bigint AS version FROM bild WHERE art = ?', [$art]);
                 if ($z) {
-                    self::$info = ['breite' => (int) $z['breite'], 'hoehe' => (int) $z['hoehe'], 'version' => (int) $z['version']];
+                    self::$info[$art] = ['breite' => (int) $z['breite'], 'hoehe' => (int) $z['hoehe'], 'version' => (int) $z['version']];
                 }
             } catch (\PDOException) {
             }
         }
-        return self::$info ?: null;
+        return self::$info[$art] ?: null;
     }
 
     /** Adresse des Logos oder null, wenn keines eingestellt ist. */
@@ -48,15 +48,25 @@ final class Logo
         return inhalt_datei('logo.png') ? '/logo.png' : null;
     }
 
-    public static function daten(): ?string
+    /** Web-Symbol (Favicon): aus der Oberfläche, sonst inhalte/symbol.png, sonst das mitgelieferte Symbol. */
+    public static function symbolUrl(): string
     {
-        $d = Db::value("SELECT daten FROM bild WHERE art = 'logo'");
+        if ($i = self::info('symbol')) {
+            return '/symbol.png?v=' . $i['version'];
+        }
+        return inhalt_datei('symbol.png') ? '/symbol.png' : '/assets/icon.svg';
+    }
+
+    public static function daten(string $art = 'logo'): ?string
+    {
+        $d = Db::value('SELECT daten FROM bild WHERE art = ?', [$art]);
         return $d === null ? null : Db::bytes($d);
     }
 
     /** Prüft und speichert ein hochgeladenes Bild; liefert eine Fehlermeldung oder null. */
-    public static function speichern(array $datei): ?string
+    public static function speichern(array $datei, string $art = 'logo'): ?string
     {
+        [$maxB, $maxH, $quadrat] = self::GROESSE[$art] ?? throw new \InvalidArgumentException($art);
         if (($datei['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return 'Bitte eine Bilddatei auswählen.';
         }
@@ -78,29 +88,30 @@ final class Logo
         if ($quelle === false) {
             return 'Das Bild konnte nicht gelesen werden.';
         }
-        // Verkleinern (nie vergrößern), Transparenz erhalten
-        $f = min(1, self::MAX_HOEHE / $i[1], self::MAX_BREITE / $i[0]);
+        // Verkleinern (nie vergrößern), Transparenz erhalten; das Symbol mittig auf eine quadratische Fläche
+        $f = min(1, $maxH / $i[1], $maxB / $i[0]);
         $b = max(1, (int) round($i[0] * $f));
         $h = max(1, (int) round($i[1] * $f));
-        $ziel = imagecreatetruecolor($b, $h);
+        [$zb, $zh] = $quadrat ? [max($b, $h), max($b, $h)] : [$b, $h];
+        $ziel = imagecreatetruecolor($zb, $zh);
         imagealphablending($ziel, false);
         imagesavealpha($ziel, true);
         imagefill($ziel, 0, 0, imagecolorallocatealpha($ziel, 0, 0, 0, 127));
-        imagecopyresampled($ziel, $quelle, 0, 0, 0, 0, $b, $h, $i[0], $i[1]);
+        imagecopyresampled($ziel, $quelle, intdiv($zb - $b, 2), intdiv($zh - $h, 2), 0, 0, $b, $h, $i[0], $i[1]);
         ob_start();
         imagepng($ziel, null, 9);
         $png = (string) ob_get_clean();
-        Db::exec("INSERT INTO bild (art, daten, breite, hoehe, geaendert_von) VALUES ('logo', ?, ?, ?, ?)
+        Db::exec('INSERT INTO bild (art, daten, breite, hoehe, geaendert_von) VALUES (?, ?, ?, ?, ?)
                   ON CONFLICT (art) DO UPDATE SET daten = EXCLUDED.daten, breite = EXCLUDED.breite, hoehe = EXCLUDED.hoehe,
-                  geaendert = now(), geaendert_von = EXCLUDED.geaendert_von",
-            [new Bytes($png), $b, $h, Auth::id()]);
-        self::$info = null;
+                  geaendert = now(), geaendert_von = EXCLUDED.geaendert_von',
+            [$art, new Bytes($png), $zb, $zh, Auth::id()]);
+        unset(self::$info[$art]);
         return null;
     }
 
-    public static function loeschen(): void
+    public static function loeschen(string $art = 'logo'): void
     {
-        Db::exec("DELETE FROM bild WHERE art = 'logo'");
-        self::$info = null;
+        Db::exec('DELETE FROM bild WHERE art = ?', [$art]);
+        unset(self::$info[$art]);
     }
 }

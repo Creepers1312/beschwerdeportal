@@ -59,10 +59,10 @@ Schlüssel. Heute: getrennte Container mit jeweils nur den Rechten, die sie brau
 | Maßnahme | Wirkung |
 |---|---|
 | **Ende-zu-Ende-Verschlüsselung der Inhalte** (libsodium „sealed box“, X25519) | Betreff, Beschwerde und Kommentare stehen nur verschlüsselt in der Datenbank und in den Sicherungen. Der externe Teil kann nur verschlüsseln – selbst wenn er übernommen wird, kann er keine einzige Beschwerde lesen. |
-| **Getrennte Datenbankrollen** | `…_extern` darf ausschließlich die Funktionen `beschwerde_einreichen()`, `erscheinungsbild()` und `logo_lesen()` aufrufen (kein SELECT, kein INSERT auf Tabellen) – also einreichen und Logo/Farbe für die Anzeige holen, sonst nichts. `…_intern` darf lesen/schreiben, aber das Schema nicht ändern. Migrationen laufen als Eigentümer im kurzlebigen Dienst `migrate`. |
+| **Getrennte Datenbankrollen** | `…_extern` darf ausschließlich die Funktionen `beschwerde_einreichen()`, `erscheinungsbild()`, `logo_lesen()` und `symbol_lesen()` aufrufen (kein SELECT, kein INSERT auf Tabellen) – also einreichen und Logo, Web-Symbol und Farbe für die Anzeige holen, sonst nichts. `…_intern` darf lesen/schreiben, aber das Schema nicht ändern. Migrationen laufen als Eigentümer im kurzlebigen Dienst `migrate`, Sicherungen im Dienst `sicherung` (nur im DB-Netz, ohne Zugang nach außen, ohne den privaten Schlüssel). |
 | **Getrennte Netze** | `extern` erreicht nur die Datenbank – nicht `intern`, nicht `worker`, nicht das Internet über die DB-Netze. Die DB-Netze sind `internal`. |
 | **Anonymität** | Kein Access-Log im externen Apache, Fehlerprotokoll ohne Client-IP, nur Eingangsdatum ohne Uhrzeit, kein Referrer, keine externen Schriften/Skripte, Sitzungs-Cookie nur für die Sicherheitsprüfung und nach dem Absenden gelöscht. |
-| **Gehärtete Container** | `read_only`, `cap_drop: ALL`, `no-new-privileges`, Apache als `www-data` auf Port 8080, Speicher-/CPU-Grenzen, Log-Rotation, `disable_functions` für Shell-Aufrufe. Datei-Uploads nur im internen Bereich für das Logo (eine Datei, höchstens 2 MB, wird als PNG neu erzeugt); das Formular nimmt keine Dateien an. |
+| **Gehärtete Container** | `read_only`, `cap_drop: ALL`, `no-new-privileges`, Apache als `www-data` auf Port 8080, Speicher-/CPU-Grenzen, Log-Rotation, `disable_functions` für Shell-Aufrufe. Datei-Uploads nur im internen Bereich für Logo und Web-Symbol (eine Datei, höchstens 2 MB, wird als PNG neu erzeugt); das Formular nimmt keine Dateien an. |
 | **Anmeldung** | Passwörter mit bcrypt (PHP `password_hash`), Bremse gegen Durchprobieren je IP und Konto (Fehlversuche von fremden Adressen sperren niemanden dauerhaft aus), „Passwort vergessen“ antwortet immer gleich schnell und verrät keine Konten, HSTS bei https, Sitzungen `HttpOnly`/`SameSite=Strict`/`Secure`, automatische Abmeldung nach Leerlauf, sofortige Abmeldung bei Deaktivierung oder Passwortwechsel, CSRF-Schutz bei jedem Formular. |
 | **Passwort vergessen / Einladung** | Zufälliger Einmal-Link (in der DB nur als SHA-256), 60 Minuten bzw. 7 Tage gültig, nicht im Zugriffsprotokoll. Das alte Portal schickte den Passwort-Hash im Link mit – das ist vorbei. |
 | **HTTP-Header** | strenge Content-Security-Policy (keine Inline-Skripte), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. |
@@ -95,15 +95,29 @@ alle Passwörter und das Schlüsselpaar, baut die Images, startet alles und zeig
 - den `INHALT_SCHLUESSEL` zum Wegsichern,
 - was im Reverse Proxy einzutragen ist.
 
-Weitere Mitglieder legt der Administrator danach in der Oberfläche unter **Mitglieder** an.
+Weitere Mitglieder legt der Administrator danach in der Oberfläche unter **Einstellungen → Mitglieder & Rollen** an.
+
+### Einstellungen
+
+Unter **Einstellungen** liegen alle Verwaltungspunkte als Kacheln, jeweils mit dem aktuellen Stand:
+
+| Gruppe | Kachel | Inhalt | Rolle |
+|---|---|---|---|
+| Konten und Zugriff | Mitglieder & Rollen | Mitglieder anlegen, einladen, Rollen, deaktivieren | Administrator |
+| | Anmeldeschutz | Fehlversuche der letzten 24 Stunden (Details im Protokoll) | Administrator |
+| | Protokoll & Zustand | wer hat wann was getan, Zustand der Dienste | Administrator |
+| System | E-Mail-Versand | Mailserver, Testmail, Uhrzeiten der Benachrichtigungen | Administrator |
+| | Sicherungen | Zeitplan, Anzahl, „Jetzt sichern“, Liste der Sicherungen | Administrator |
+| | Erscheinungsbild | Logo, Web-Symbol (Favicon), Akzentfarbe | Einstellungen |
+| | Datenschutz | Löschfristen und Schutz der Anonymität (zur Information) | Einstellungen |
 
 ### Rollen
 
 | Rolle | darf |
 |---|---|
 | Mitglied | Beschwerden lesen, übernehmen, kommentieren, abschließen und löschen |
-| Einstellungen | zusätzlich unter **Einstellungen** Logo und Hausfarbe ändern |
-| Administrator | zusätzlich Mailserver einstellen, Mitglieder verwalten und das Protokoll ansehen |
+| Einstellungen | zusätzlich unter **Einstellungen** Logo, Web-Symbol und Hausfarbe ändern |
+| Administrator | zusätzlich Mailserver und Sicherungen einstellen, Mitglieder verwalten und das Protokoll ansehen |
 
 Den Mailserver ändern bewusst nur Administratoren: Über ihn laufen auch die Links für „Passwort vergessen“.
 
@@ -118,10 +132,10 @@ Alles liegt im Projektordner, z. B. `/opt/beschwerdeportal`:
 | `.env` | alle Einstellungen, Passwörter und der Schlüssel für die Inhalte (`chmod 600`) |
 | `daten/postgres/` | die Datenbank (`DATEN_DIR`); gehört dem Datenbank-Benutzer im Container, Inhalte verschlüsselt |
 | `backups/` | Sicherungen (`BACKUP_DIR`) |
-| `inhalte/` | optional Logo, eigene Datenschutzerklärung, Anleitung |
+| `inhalte/` | optional Logo, Web-Symbol, eigene Datenschutzerklärung, Anleitung |
 
 Für eine Sicherung des ganzen Servers reicht der Projektordner. Die Datenbankdateien nur bei gestoppten
-Containern kopieren – im laufenden Betrieb ist `./deploy.sh backup` der richtige Weg.
+Containern kopieren – im laufenden Betrieb sind die Sicherungen (oder `./deploy.sh backup`) der richtige Weg.
 Ältere Installationen, deren Datenbank noch in einem Docker-Volume lag, zieht `./deploy.sh` beim nächsten
 Update automatisch um; das alte Volume bleibt als Reserve stehen (`docker volume rm <projekt>_db-data`).
 
@@ -152,7 +166,7 @@ Im externen Bereich wird die IP bewusst nie ausgewertet.
 ### Mailserver
 
 `MAIL_HOST`, `MAIL_PORT`, `MAIL_SICHERHEIT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` in der `.env`
-(fragt `deploy.sh` bei der Installation ab) – oder bequemer in der Oberfläche unter **Einstellungen → E-Mail**
+(fragt `deploy.sh` bei der Installation ab) – oder bequemer in der Oberfläche unter **Einstellungen → E-Mail-Versand**
 (nur Administratoren, mit Knopf für eine Testmail). Sobald dort ein Mailserver gespeichert
 ist, gelten alle Mailwerte aus der Oberfläche und die `.env` wird für Mails nicht mehr gelesen; „Werte aus der .env
 verwenden“ stellt zurück. Das Passwort wird dabei mit `APP_KEY` aus der `.env` verschlüsselt gespeichert; wer Server,
@@ -184,7 +198,7 @@ Danach in Checkmk beim Host die Service-Erkennung ausführen. `./deploy.sh check
 
 | Dienst | Prüft | Warnung / kritisch |
 |---|---|---|
-| Container | intern, extern, worker und Datenbank laufen (Docker-Health) | – / gestoppt oder unhealthy |
+| Container | intern, extern, worker, sicherung und Datenbank laufen (Docker-Health) | – / gestoppt oder unhealthy |
 | Sicherung | Alter der neuesten Sicherung | 30 h / 72 h oder keine (`CHECKMK_SICHERUNG_STUNDEN=30;72`) |
 | Web | interner Bereich antwortet, Antwortzeit | über 5 s / keine Antwort |
 | Formular | öffentliches Formular antwortet (mit Datenbankzugriff), Antwortzeit | über 5 s / keine Antwort |
@@ -202,12 +216,17 @@ einer Beschwerde ablesen.
 
 ### Sicherungen
 
-Vor jedem Update sichert `deploy.sh` automatisch. Für tägliche Sicherungen (z. B. auf eine gemountete
-NAS-Freigabe als `BACKUP_DIR`) einen cron-Eintrag anlegen:
+Der Dienst `sicherung` sichert die Datenbank täglich (Vorgabe 02:30 Uhr, `BACKUP_ZEIT`) in den Sicherungsordner
+(`BACKUP_DIR`, z. B. eine gemountete NAS-Freigabe) und hebt die letzten 14 täglichen Sicherungen auf (`BACKUP_KEEP`).
+Uhrzeit und Anzahl lassen sich unter **Einstellungen → Sicherungen** ändern; dort gibt es auch „Jetzt sichern“ und
+die Liste aller Sicherungen. Vor jedem Update sichert zusätzlich `deploy.sh`. Ist der Server zur eingestellten Uhrzeit
+aus, holt der Dienst die Sicherung beim nächsten Start nach. Zurückgespielt wird nur auf dem Server:
 
 ```bash
-echo '30 2 * * * root /opt/beschwerdeportal/deploy.sh backup taeglich >/dev/null 2>&1' | sudo tee /etc/cron.d/beschwerdeportal
+./deploy.sh restore backups/DATEI.sql.gz
 ```
+
+Ein früher eingerichteter cron-Eintrag (`./deploy.sh backup taeglich`) ist nicht mehr nötig und kann entfernt werden.
 
 Die Inhalte sind in den Sicherungen ohnehin verschlüsselt; Mitgliederdaten und Protokoll nicht. Für vollständig
 verschlüsselte Sicherungen (age, privater Schlüssel nicht auf dem Server):
@@ -230,7 +249,7 @@ verschlüsselte Sicherungen (age, privater Schlüssel nicht auf dem Server):
 | `./deploy.sh restore DATEI` | Sicherung zurückspielen (sichert vorher) |
 | `./deploy.sh schluessel` | Sicherungen mit age verschlüsseln |
 | `./deploy.sh import DUMP [--probe]` | Übernahme aus einem älteren Portal (optional) |
-| `./deploy.sh status` / `logs [dienst]` / `stop` | Zustand, Logs (intern, extern, worker, db), anhalten |
+| `./deploy.sh status` / `logs [dienst]` / `stop` | Zustand, Logs (intern, extern, worker, sicherung, db), anhalten |
 | `./deploy.sh checkmk [installieren\|entfernen]` | Checkmk Local Check |
 
 Optionen: `--yes` (ohne Rückfragen), `--no-pull`, `--no-build`, `--no-backup`, `--no-prune`.
@@ -296,20 +315,20 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 | `AKZENT_FARBE` | Petrol | Hausfarbe für Seitenleiste, Knöpfe und Kopf des Formulars, z. B. `#0e7c66` (die Oberfläche hat Vorrang) |
 | `APP_KEY` | – | Schlüssel für das SMTP-Passwort aus der Oberfläche; legt `./deploy.sh` an |
 | `DATEN_DIR` | ./daten | Ordner der Datenbank |
-| `BACKUP_DIR` / `BACKUP_KEEP` | ./backups / 14 | Sicherungen |
+| `BACKUP_DIR` / `BACKUP_KEEP` / `BACKUP_ZEIT` | ./backups / 14 / 02:30 | Sicherungen (Anzahl und Uhrzeit: die Oberfläche hat Vorrang) |
 
 ---
 
 ## Eigene Inhalte
 
 Optional im Ordner `inhalte/` (nicht in Git, schreibgeschützt eingebunden, ohne Neustart wirksam):
-`logo.png`, `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt, auf Englisch optional
+`logo.png`, `symbol.png` (Web-Symbol, quadratisch), `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt, auf Englisch optional
 `datenschutz.en.html`) und `anleitung.pdf`
 (Anwenderdokumentation unter „Hilfe“). Logo und Anleitung eines älteren Portals können direkt dorthin kopiert werden.
 
-Logo und Hausfarbe lassen sich am einfachsten unter **Einstellungen** in der Oberfläche setzen; sie liegen dann in
+Logo, Web-Symbol und Hausfarbe lassen sich am einfachsten unter **Einstellungen → Erscheinungsbild** setzen; sie liegen dann in
 der Datenbank (und damit in den Sicherungen) und gelten sofort für Formular und internen Bereich. Ohne Eintrag dort
-gelten `inhalte/logo.png` und `AKZENT_FARBE=#rrggbb` aus der `.env` (danach `./deploy.sh`). Hell- und
+gelten `inhalte/logo.png`, `inhalte/symbol.png` und `AKZENT_FARBE=#rrggbb` aus der `.env` (danach `./deploy.sh`). Hell- und
 Dunkelmodus folgen der Einstellung des Geräts.
 
 Das Formular gibt es auf Deutsch und Englisch (Umschalter oben rechts). Ohne Auswahl richtet es sich nach der
@@ -324,11 +343,11 @@ intern/                 interner Bereich (PHP 8.3, ohne Framework)
   public/index.php      Routen
   src/                  Core (Db, Router, Auth, View), Krypto, Beschwerden, Mitglieder, Mailer, Controller
   templates/            Oberfläche
-  bin/                  migrate, worker, create-admin, mail-test, checkmk, import-alt, schluessel
+  bin/                  migrate, worker, sicherung, create-admin, mail-test, checkmk, import-alt, schluessel
 extern/                 öffentliches Formular (eigenständig, wenige Dateien)
 db/migrations/          SQL-Schema (wird von bin/migrate.php eingespielt)
-docker/                 Dockerfile (Ziele intern/extern), Apache- und PHP-Konfiguration
-docker-compose.yml      db, migrate, intern, worker, extern – gehärtet
+docker/                 Dockerfile (Ziele intern/extern/sicherung), Apache- und PHP-Konfiguration
+docker-compose.yml      db, migrate, intern, worker, sicherung, extern – gehärtet
 deploy/compose.proxy.yml  Betriebsart „proxy“
 deploy.sh               Installer/Updater
 tests/e2e.js            Browser-Test des ganzen Ablaufs (Playwright)

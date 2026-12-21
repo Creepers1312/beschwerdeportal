@@ -6,17 +6,18 @@ use App\Logo;
 
 $u = Auth::user();
 $pfad = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$istAktiv = fn (string $p): bool => $p === '/' ? ($pfad === '/' || str_starts_with($pfad, '/beschwerden')) : str_starts_with($pfad, $p);
+$istAktiv = fn (string $p): bool => match ($p) {
+    '/' => $pfad === '/' || str_starts_with($pfad, '/beschwerden'),
+    // Mitglieder und Protokoll sind Kacheln der Einstellungen
+    '/einstellungen' => str_starts_with($pfad, '/einstellungen') || str_starts_with($pfad, '/mitglieder') || str_starts_with($pfad, '/protokoll'),
+    default => str_starts_with($pfad, $p),
+};
 $neu = $u ? Beschwerden::ungelesen((int) $u['id']) : 0;
 $logo = Logo::url();
 $farbe = akzent();
 
 // Navigation je Rolle: [Pfad, Symbol, Titel, Zähler]
 $menue = [['/', 'inbox', 'Beschwerden', $neu]];
-if ($u && Auth::admin()) {
-    $menue[] = ['/mitglieder', 'personen', 'Mitglieder', 0];
-    $menue[] = ['/protokoll', 'aktivitaet', 'Protokoll', 0];
-}
 if ($u && Auth::darf('einstellungen')) {
     $menue[] = ['/einstellungen', 'einstellungen', 'Einstellungen', 0];
 }
@@ -39,7 +40,8 @@ $meldungen = function (): void {
     <title><?= e($title ? $title . ' · ' : '') ?><?= e(app_name()) ?></title>
     <link rel="stylesheet" href="/assets/app.css?v=3">
     <?php if ($farbe): ?><link rel="stylesheet" href="/farbe.css?v=<?= e(substr(md5($farbe), 0, 8)) ?>"><?php endif; ?>
-    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+    <?php $symbol = Logo::symbolUrl(); ?><link rel="icon" href="<?= e($symbol) ?>" type="<?= str_ends_with(strtok($symbol, '?'), '.svg') ? 'image/svg+xml' : 'image/png' ?>">
+    <?php if (!str_ends_with(strtok($symbol, '?'), '.svg')): ?><link rel="apple-touch-icon" href="<?= e($symbol) ?>"><?php endif; ?>
 </head>
 <?php if ($u): ?>
 <body class="mit-nav">

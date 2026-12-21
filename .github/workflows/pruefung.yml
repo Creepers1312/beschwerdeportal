@@ -51,7 +51,7 @@ jobs:
           # Das Formular darf keine Tabelle lesen
           wert() { grep "^$1=" .env | cut -d= -f2-; }
           DB_USER=$(wert DB_USER); DB_NAME=$(wert DB_NAME); DB_EXTERN_PASSWORD=$(wert DB_EXTERN_PASSWORD)
-          for t in beschwerde kommentar mitglied einstellung konfiguration bild einreichung_zaehler mail_ausgang anfrage anmeldeversuch protokoll; do
+          for t in beschwerde kommentar mitglied einstellung konfiguration bild einreichung_zaehler mail_ausgang anfrage sicherung anmeldeversuch protokoll; do
             aus=$(docker compose exec -T -e PGPASSWORD="$DB_EXTERN_PASSWORD" db \
                     psql -h 127.0.0.1 -U "${DB_USER}_extern" -d "$DB_NAME" -c "SELECT 1 FROM $t LIMIT 1" 2>&1 || true)
             echo "$t: $aus"

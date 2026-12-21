@@ -11,8 +11,12 @@ $texte = [
     'admin_eingerichtet' => 'Administrator auf dem Server eingerichtet', 'import' => 'Daten aus dem alten Portal übernommen',
     'einstellungen_mail' => 'E-Mail-Einstellungen geändert', 'einstellungen_mail_env' => 'E-Mail-Versand auf .env zurückgesetzt',
     'einstellungen_logo' => 'Logo geändert', 'einstellungen_logo_entfernt' => 'Logo entfernt', 'einstellungen_farbe' => 'Farbe geändert',
+    'einstellungen_symbol' => 'Web-Symbol geändert', 'einstellungen_symbol_entfernt' => 'Web-Symbol entfernt',
+    'einstellungen_sicherung' => 'Zeitplan der Sicherungen geändert', 'sicherung_angefordert' => 'Sicherung angefordert',
+    'sicherung_angelegt' => 'Sicherung angelegt',
 ];
 ?>
+<a class="zurueck" href="/einstellungen"><?= icon('pfeil-links', 'i klein') ?> Einstellungen</a>
 <div class="kopf">
     <div>
         <h1>Protokoll &amp; Zustand</h1>
