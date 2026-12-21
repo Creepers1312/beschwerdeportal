@@ -18,15 +18,6 @@ try {
             formular_vorbereiten();
             seite('formular', ['betreff' => '', 'beschwerde' => '', 'fehler' => null]);
 
-        case 'GET /captcha.png':
-            sitzung();
-            if (empty($_SESSION['captcha'])) {
-                http_response_code(404);
-                exit;
-            }
-            captcha_bild($_SESSION['captcha']);
-            exit;
-
         case 'POST /':
             sitzung();
             $betreff = feld('betreff', BETREFF_MAX);
@@ -38,10 +29,7 @@ try {
             };
 
             if (empty($_SESSION['token']) || !hash_equals($_SESSION['token'], $token)) {
-                $formular('Das Formular ist abgelaufen. Ihr Text ist erhalten – bitte das neue Bild abtippen und erneut absenden. / The form has expired, please try again.', 403);
-            }
-            if (isset($_POST['neues_bild'])) {
-                $formular(null, 200);
+                $formular('Das Formular ist abgelaufen. Ihr Text ist erhalten – bitte einfach erneut absenden. / The form has expired, please submit again.', 403);
             }
             // Falle für Programme: das Feld ist für Menschen unsichtbar
             if (($_POST['website'] ?? '') !== '' || time() - (int) ($_SESSION['start'] ?? time()) < MIN_SEKUNDEN) {
@@ -53,9 +41,8 @@ try {
             if (($_POST['datenschutz'] ?? '') !== 'ja') {
                 $formular('Bitte bestätigen Sie die Datenschutzerklärung. / Please accept the privacy policy.');
             }
-            $eingabe = strtoupper(preg_replace('/\s+/', '', (string) ($_POST['captcha'] ?? '')) ?? '');
-            if (empty($_SESSION['captcha']) || !hash_equals((string) $_SESSION['captcha'], $eingabe)) {
-                $formular('Die Zeichen aus dem Bild stimmen nicht. Bitte das neue Bild abtippen. / The characters do not match, please try the new image.');
+            if (!mensch_geprueft()) {
+                $formular('Die Sicherheitsprüfung ist fehlgeschlagen. Ihr Text ist erhalten – bitte erneut absenden. / The security check failed, please submit again.');
             }
             if (!einreichen($betreff, $beschwerde)) {
                 $formular('Im Moment gehen sehr viele Beschwerden ein. Bitte versuchen Sie es in einer Stunde erneut. / Too many submissions right now, please try again later.', 429);

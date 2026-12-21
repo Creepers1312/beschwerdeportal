@@ -59,7 +59,7 @@ function feld(string $name, int $max): string
     return mb_substr(trim($v), 0, $max);
 }
 
-/** Sitzung nur für das Captcha und das Formular-Token. */
+/** Sitzung nur für die Sicherheitsprüfung und das Formular-Token. */
 function sitzung(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -85,60 +85,63 @@ function sitzung_beenden(): void
     setcookie('bp_extern', '', ['expires' => 1, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict']);
 }
 
-/** Neues Formular: Token, Captcha-Text und Startzeit in der Sitzung. */
+/*
+ * Schutz gegen Spam – ohne Bilderrätsel und ohne Dienste von Dritten:
+ *  1. Rechenaufgabe im Browser (Proof of Work): Der Browser sucht im Hintergrund eine Zahl, deren SHA-256 mit
+ *     POW_BITS Null-Bits beginnt. Für Menschen unsichtbar (meist unter einer Sekunde), für Massen-Einsendungen teuer.
+ *     Die Aufgabe gilt nur für diese Sitzung und nur einmal.
+ *  2. Ohne JavaScript stattdessen eine kurze Rechenfrage in Worten.
+ *  3. Dazu Fallenfeld, Mindestzeit und das Stundenlimit in der Datenbank (beschwerde_einreichen).
+ */
+const POW_BITS = 19;
+
+/** Neues Formular: Token, Aufgabe für den Browser, Rechenfrage und Startzeit in der Sitzung. */
 function formular_vorbereiten(): void
 {
     sitzung();
     $_SESSION['token'] = bin2hex(random_bytes(32));
-    $_SESSION['captcha'] = captcha_text();
+    $_SESSION['pow'] = bin2hex(random_bytes(16));
+    $a = random_int(2, 9);
+    $b = random_int(1, 9);
+    $_SESSION['frage'] = [$a, $b];
     $_SESSION['start'] ??= time();
 }
 
-function captcha_text(): string
+/** Text der Rechenfrage (für Browser ohne JavaScript). */
+function rechenfrage(): array
 {
-    $zeichen = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';  // ohne 0/O, 1/I
-    $t = '';
-    for ($i = 0; $i < 6; $i++) {
-        $t .= $zeichen[random_int(0, strlen($zeichen) - 1)];
-    }
-    return $t;
+    $de = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
+    $en = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    [$a, $b] = $_SESSION['frage'] ?? [0, 0];
+    return ["Wie viel ist {$de[$a]} plus {$de[$b]}?", "What is {$en[$a]} plus {$en[$b]}?"];
 }
 
-function captcha_bild(string $text): void
+/** Hat der Browser die Aufgabe gelöst oder wurde die Rechenfrage richtig beantwortet? Beides nur einmal verwendbar. */
+function mensch_geprueft(): bool
 {
-    $b = 220;
-    $h = 70;
-    $img = imagecreatetruecolor($b, $h);
-    imagefill($img, 0, 0, imagecolorallocate($img, 246, 247, 250));
-    for ($i = 0; $i < 6; $i++) {
-        $farbe = imagecolorallocate($img, random_int(120, 200), random_int(120, 200), random_int(120, 200));
-        imagesetthickness($img, random_int(1, 2));
-        imageline($img, random_int(0, $b), random_int(0, $h), random_int(0, $b), random_int(0, $h), $farbe);
+    $salz = (string) ($_SESSION['pow'] ?? '');
+    $frage = $_SESSION['frage'] ?? null;
+    unset($_SESSION['pow'], $_SESSION['frage']);
+
+    $nonce = $_POST['pow'] ?? '';
+    if ($salz !== '' && is_string($nonce) && preg_match('/^\d{1,12}$/', $nonce) && pow_gueltig($salz, $nonce)) {
+        return true;
     }
-    for ($i = 0; $i < 400; $i++) {
-        imagesetpixel($img, random_int(0, $b - 1), random_int(0, $h - 1), imagecolorallocate($img, random_int(100, 220), random_int(100, 220), random_int(100, 220)));
-    }
-    $schrift = null;
-    foreach (['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'] as $f) {
-        if (is_file($f)) {
-            $schrift = $f;
-            break;
+    $antwort = trim((string) (is_string($_POST['antwort'] ?? null) ? $_POST['antwort'] : ''));
+    return is_array($frage) && $antwort !== '' && ctype_digit($antwort) && (int) $antwort === $frage[0] + $frage[1];
+}
+
+function pow_gueltig(string $salz, string $nonce): bool
+{
+    $h = hash('sha256', $salz . $nonce, true);
+    $voll = intdiv(POW_BITS, 8);
+    for ($i = 0; $i < $voll; $i++) {
+        if ($h[$i] !== "\0") {
+            return false;
         }
     }
-    $x = 14;
-    foreach (str_split($text) as $z) {
-        $farbe = imagecolorallocate($img, random_int(10, 80), random_int(30, 90), random_int(90, 160));
-        if ($schrift) {
-            imagettftext($img, random_int(24, 30), random_int(-25, 25), $x, random_int(44, 56), $farbe, $schrift, $z);
-        } else {
-            imagestring($img, 5, $x + 4, random_int(20, 40), $z, $farbe);
-        }
-        $x += random_int(30, 34);
-    }
-    header('Content-Type: image/png');
-    header('Cache-Control: no-store');
-    imagepng($img);
-    imagedestroy($img);
+    $rest = POW_BITS % 8;
+    return $rest === 0 || (ord($h[$voll]) >> (8 - $rest)) === 0;
 }
 
 function oeffentlicher_schluessel(): string

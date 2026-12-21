@@ -13,6 +13,10 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 - Einzelansicht mit Bearbeitungsleiste, Kommentaren als Verlauf und „Gelesen von“ mit Namen.
 - Formular in drei klaren Schritten, Hinweis zur Anonymität direkt am Text.
 
+- Sicherheitsprüfung ohne Bilderrätsel: Der Browser löst unbemerkt eine Rechenaufgabe (Proof of Work), während man
+  schreibt – auf dem eigenen Server, ohne Dienste von Dritten. Ohne JavaScript erscheint eine kurze Rechenfrage.
+  Das Formular-Image braucht dafür keine Bildbibliothek mehr.
+
 ### Neu
 - `AKZENT_FARBE` in der `.env`: Hausfarbe für die Oberfläche.
 

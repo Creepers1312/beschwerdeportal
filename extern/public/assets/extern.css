@@ -96,14 +96,25 @@ textarea { resize: vertical; min-height: 14rem; line-height: 1.6; }
 .tipp strong { color: var(--text); }
 .tipp .en { display: block; margin-top: .3rem; font-size: .85rem; }
 
-.captcha { display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: start; }
-.captcha-bild { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
-.captcha-bild img { display: block; border-radius: 10px; border: 1px solid var(--linie); background: #f6f7fa; }
-.captcha input { text-transform: uppercase; letter-spacing: .2em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.1rem; max-width: 260px; }
-.captcha .feld { margin: 0; }
-.link-knopf { display: inline-flex; align-items: center; gap: .35rem; background: none; border: 0; padding: .2rem 0; color: var(--akzent); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
-.link-knopf:hover { text-decoration: underline; }
-.link-knopf .en { color: inherit; opacity: .75; }
+.pruefung { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem; margin-bottom: 1rem; border: 1px solid var(--linie); border-radius: var(--r); background: var(--karte-2); transition: border-color .3s, background .3s; }
+.pruefung[hidden] { display: none; }
+.pruefung > div { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35; }
+.pruefung strong { font-size: .95rem; }
+.pruefung strong .en { font-size: .85rem; }
+.pruefung-text { font-size: .85rem; color: var(--leise); }
+.pruefung-symbol { position: relative; display: grid; place-items: center; width: 28px; height: 28px; flex: none; }
+.pruefung-symbol .i { display: none; width: 18px; height: 18px; stroke-width: 3; }
+.kreisel { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--akzent-rand); border-top-color: var(--akzent); animation: drehen .8s linear infinite; }
+.pruefung-schild { color: var(--linie-stark); }
+.pruefung.ok { border-color: color-mix(in oklab, var(--gruen) 35%, var(--linie)); background: var(--gruen-weich); }
+.pruefung.ok .kreisel { display: none; }
+.pruefung.ok .pruefung-symbol { border-radius: 50%; background: var(--gruen); color: #fff; animation: auftauchen .35s cubic-bezier(.2, .9, .3, 1.3) both; }
+.pruefung.ok .pruefung-symbol .i { display: block; }
+.pruefung.ok .pruefung-text { color: var(--gruen-text); }
+.pruefung.ok .pruefung-schild { color: var(--gruen); }
+@keyframes drehen { to { transform: rotate(360deg); } }
+.knopf.laeuft { opacity: .75; cursor: progress; }
+.frage input { max-width: 200px; }
 
 .zustimmung { display: flex; gap: .75rem; align-items: flex-start; font-weight: 400; font-size: .95rem; color: var(--text-2); padding: .9rem 1rem; border: 1px solid var(--linie); border-radius: var(--r); background: var(--karte-2); cursor: pointer; margin: 0; }
 .zustimmung:has(input:checked) { border-color: var(--akzent-rand); background: var(--akzent-weich); }
@@ -166,8 +177,6 @@ p.en { font-size: .93rem; }
     .einleitung h1 { font-size: 1.75rem; }
     .vorteile { grid-template-columns: 1fr; }
     .karte { padding: 1.35rem; border-radius: 14px; }
-    .captcha { grid-template-columns: 1fr; }
-    .captcha input { max-width: none; }
     .kopf-hinweis { display: none; }
     .knopf.gross .en { display: none; }
     .schritt legend .en { font-size: .82rem; }

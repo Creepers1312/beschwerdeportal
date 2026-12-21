@@ -5,7 +5,7 @@ Anonymes Beschwerdeportal für den Betriebsrat – Nachfolger des alten PHP-Port
 `./deploy.sh` installiert und aktualisiert und nutzt die zentralen Systeme (Reverse Proxy, Mailserver,
 Checkmk, Sicherungsablage) – aufgebaut wie Besucherbuch und Shopfloor Board.
 
-- **Öffentliches Formular**: Beschwerde anonym einreichen (Deutsch/Englisch), Sicherheitsbild, keine IP-Adressen,
+- **Öffentliches Formular**: Beschwerde anonym einreichen (Deutsch/Englisch), automatische Sicherheitsprüfung ohne Bilderrätsel, keine IP-Adressen,
   keine Uhrzeit, kein Zugriffsprotokoll.
 - **Interner Bereich** für Betriebsratsmitglieder: offene/abgeschlossene Beschwerden, „neu“-Markierung je Mitglied,
   „gelesen von“, Zuständigkeit übernehmen, Kommentare (mehrere, mit Name und Zeit), abschließen, wieder öffnen,
@@ -59,12 +59,12 @@ Schlüssel. Heute: getrennte Container mit jeweils nur den Rechten, die sie brau
 | **Ende-zu-Ende-Verschlüsselung der Inhalte** (libsodium „sealed box“, X25519) | Betreff, Beschwerde und Kommentare stehen nur verschlüsselt in der Datenbank und in den Sicherungen. Der externe Teil kann nur verschlüsseln – selbst wenn er übernommen wird, kann er keine einzige Beschwerde lesen. |
 | **Getrennte Datenbankrollen** | `…_extern` darf ausschließlich die Funktion `beschwerde_einreichen()` aufrufen (kein SELECT, kein INSERT auf Tabellen). `…_intern` darf lesen/schreiben, aber das Schema nicht ändern. Migrationen laufen als Eigentümer im kurzlebigen Dienst `migrate`. |
 | **Getrennte Netze** | `extern` erreicht nur die Datenbank – nicht `intern`, nicht `worker`, nicht das Internet über die DB-Netze. Die DB-Netze sind `internal`. |
-| **Anonymität** | Kein Access-Log im externen Apache, Fehlerprotokoll ohne Client-IP, nur Eingangsdatum ohne Uhrzeit, kein Referrer, keine externen Schriften/Skripte, Sitzungs-Cookie nur fürs Sicherheitsbild und nach dem Absenden gelöscht. |
+| **Anonymität** | Kein Access-Log im externen Apache, Fehlerprotokoll ohne Client-IP, nur Eingangsdatum ohne Uhrzeit, kein Referrer, keine externen Schriften/Skripte, Sitzungs-Cookie nur für die Sicherheitsprüfung und nach dem Absenden gelöscht. |
 | **Gehärtete Container** | `read_only`, `cap_drop: ALL`, `no-new-privileges`, Apache als `www-data` auf Port 8080, Speicher-/CPU-Grenzen, Log-Rotation, `disable_functions` für Shell-Aufrufe, keine Datei-Uploads. |
 | **Anmeldung** | Passwörter mit bcrypt (PHP `password_hash`), Bremse gegen Durchprobieren je IP und Konto, Sitzungen `HttpOnly`/`SameSite=Strict`/`Secure`, automatische Abmeldung nach Leerlauf, sofortige Abmeldung bei Deaktivierung oder Passwortwechsel, CSRF-Schutz bei jedem Formular. |
 | **Passwort vergessen / Einladung** | Zufälliger Einmal-Link (in der DB nur als SHA-256), 60 Minuten bzw. 7 Tage gültig. Das alte Portal schickte den Passwort-Hash im Link mit – das ist vorbei. |
 | **HTTP-Header** | strenge Content-Security-Policy (keine Inline-Skripte), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. |
-| **Flutbremse** | höchstens `EINREICHUNG_LIMIT_STUNDE` Beschwerden je Stunde; der Wert steht in der Datenbank, der externe Teil kann ihn nicht ändern. Dazu Sicherheitsbild, unsichtbares Fallenfeld und Mindest-Ausfüllzeit. |
+| **Flutbremse** | höchstens `EINREICHUNG_LIMIT_STUNDE` Beschwerden je Stunde; der Wert steht in der Datenbank, der externe Teil kann ihn nicht ändern. Dazu eine Rechenaufgabe, die der Browser unbemerkt löst (Proof of Work, ohne Dienste von Dritten; ohne JavaScript eine Rechenfrage in Worten), unsichtbares Fallenfeld und Mindest-Ausfüllzeit. |
 
 > **Wichtig – der Schlüssel `INHALT_SCHLUESSEL`:** Er liegt in der `.env` und wird bei der Installation einmal
 > angezeigt. Bitte zusätzlich im Passwort-Manager bzw. Tresor aufbewahren. Ohne ihn sind alle Beschwerden –
@@ -269,6 +269,6 @@ Lokal starten (Ports 8080/8081):
 ./deploy.sh
 ```
 
-Geprüft wird mit Playwright gegen die laufenden Container (Formular einreichen, Sicherheitsbild, Fallenfeld,
+Geprüft wird mit Playwright gegen die laufenden Container (Formular einreichen, Sicherheitsprüfung, Fallenfeld,
 Anmeldung, Bearbeitung, Kommentare, Löschen, Mitglieder/Einladung, CSRF, Rechte, Abmeldung bei Deaktivierung),
 mit `psql` gegen die Datenbankrollen (extern darf nichts lesen) und mit `bash -n`/`shellcheck` für `deploy.sh`.

@@ -42,25 +42,30 @@
     </fieldset>
 
     <fieldset class="schritt">
-        <legend><span class="schritt-nr">2</span> Sicherheitsprüfung <span class="en">/ security check</span></legend>
-        <div class="captcha">
-            <div class="captcha-bild">
-                <img src="/captcha.png?<?= e(substr($_SESSION['token'], 0, 8)) ?>" alt="Sicherheitsbild mit 6 Zeichen" width="220" height="70">
-                <button type="submit" name="neues_bild" value="1" class="link-knopf" formnovalidate><?= icon('neu', 'i klein') ?> Anderes Bild <span class="en">/ new image</span></button>
-            </div>
-            <div class="feld">
-                <label for="captcha">Zeichen aus dem Bild <span class="en">/ characters</span></label>
-                <input id="captcha" name="captcha" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="ABC123" required>
-                <p class="feld-hinweis">Groß- und Kleinschreibung egal / not case-sensitive</p>
-            </div>
-        </div>
-    </fieldset>
+        <legend><span class="schritt-nr">2</span> Absenden <span class="en">/ submit</span></legend>
 
-    <fieldset class="schritt">
-        <legend><span class="schritt-nr">3</span> Absenden <span class="en">/ submit</span></legend>
+        <div class="pruefung" id="pruefung" data-salz="<?= e($_SESSION['pow']) ?>" data-bits="<?= POW_BITS ?>" hidden>
+            <span class="pruefung-symbol" aria-hidden="true"><span class="kreisel"></span><?= icon('haken') ?></span>
+            <div>
+                <strong>Automatische Sicherheitsprüfung <span class="en">/ security check</span></strong>
+                <small class="pruefung-text" aria-live="polite">Wird vorbereitet …</small>
+            </div>
+            <?= icon('schild', 'i pruefung-schild') ?>
+        </div>
+        <input type="hidden" name="pow" value="">
+        <noscript>
+            <?php [$de, $en] = rechenfrage(); ?>
+            <div class="feld frage">
+                <label for="antwort">Sicherheitsfrage: <?= e($de) ?> <span class="en">/ <?= e($en) ?></span></label>
+                <input id="antwort" name="antwort" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="Zahl / number" autocomplete="off" required>
+                <p class="feld-hinweis">Bitte als Zahl eingeben – ohne JavaScript ist das unser Schutz vor Spam. / Please enter a number.</p>
+            </div>
+        </noscript>
+
         <label class="zustimmung"><input type="checkbox" name="datenschutz" value="ja" required>
             <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen und bin einverstanden.
             <span class="en">I have read and accept the privacy policy.</span></span></label>
         <button type="submit" class="knopf gross"><?= icon('senden') ?> Beschwerde absenden <span class="en">/ submit</span></button>
     </fieldset>
 </form>
+<script src="/assets/pruefung.js?v=1" defer></script>

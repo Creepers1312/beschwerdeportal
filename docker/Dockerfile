@@ -28,11 +28,7 @@ COPY docker/apache-sicherheit.conf /etc/apache2/conf-enabled/zz-sicherheit.conf
 
 # --- externer Bereich ---------------------------------------------------------------------------
 FROM basis AS extern
-RUN apt-get update \
- && apt-get install -y --no-install-recommends libpng-dev libfreetype-dev fonts-dejavu-core \
- && docker-php-ext-configure gd --with-freetype \
- && docker-php-ext-install gd \
- && rm -rf /var/lib/apt/lists/*
+# Keine Bildbibliothek nötig: die Sicherheitsprüfung rechnet der Browser (pruefung.js)
 COPY docker/apache-extern.conf /etc/apache2/sites-enabled/extern.conf
 COPY docker/php-extern.ini /usr/local/etc/php/conf.d/zz-extern.ini
 COPY extern/ /var/www/extern/

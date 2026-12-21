@@ -26,7 +26,7 @@
 </main>
 <footer class="fuss">
     <nav><a href="/datenschutz">Datenschutz <span class="en">/ Privacy</span></a><a href="/anonymitaet">Anonymität <span class="en">/ Anonymity</span></a></nav>
-    <p>Keine Cookies außer für das Sicherheitsbild · keine Protokolle · keine Inhalte von Drittanbietern</p>
+    <p>Keine Cookies außer für die Sicherheitsprüfung · keine Protokolle · keine Inhalte von Drittanbietern</p>
 </footer>
 </body>
 </html>

@@ -35,23 +35,27 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
   Rechte automatisch über `migrate.php` (GRANT … ON ALL TABLES). Einstellungen, die extern nicht beeinflussen darf,
   stehen in Tabelle `einstellung` (von migrate aus der .env gesetzt).
 - **Anonymität extern:** kein CustomLog, `ErrorLogFormat` ohne `%a`, `eingang` nur als `date`, keine IP-Auswertung,
-  Session nur fürs Captcha, nach Erfolg gelöscht. Keine externen Ressourcen.
+  Session nur für Token und Sicherheitsprüfung, nach Erfolg gelöscht. Keine externen Ressourcen.
 - **Netze:** db-intern und db-extern sind `internal`; extern hängt nur an db-extern und extern.
 - Container: `read_only`, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp` (Apache-Laufzeit, Sessions).
 - Protokoll und Checkmk enthalten nie Inhalte.
 
 ## Gestaltung
 - Ein Gestaltungssystem für beide Teile: CSS-Variablen in `intern/public/assets/app.css` und
-  `extern/public/assets/extern.css` (gleiche Werte – bei Änderungen beide anpassen). Kein JavaScript (CSP ohne script-src).
+  `extern/public/assets/extern.css` (gleiche Werte – bei Änderungen beide anpassen). Intern kein JavaScript (CSP ohne script-src).
 - Symbole als Inline-SVG über `icon('name')` (Liste `ICONS` in `intern/src/helpers.php` bzw. `extern/src/funktionen.php`),
   Avatare über `avatar($name)` (Farbe nur per Klasse, keine Inline-Styles – CSP `style-src 'self'`).
+- Einziges Skript: `extern/public/assets/pruefung.js` (Proof of Work, `POW_BITS` in `extern/src/funktionen.php`,
+  CSP extern `script-src 'self'`). Ohne JavaScript greift die Rechenfrage in `<noscript>`. Keine Captcha-Dienste von
+  Dritten (Anonymität).
 - Akzentfarbe `AKZENT_FARBE` wird als `/farbe.css` ausgeliefert (geprüft auf `#rrggbb`).
 
 ## Testen
 - Lokal ohne Docker: Postgres-Container (`postgres:17-alpine`, über `mirror.gcr.io` falls Docker Hub limitiert),
   `php bin/migrate.php` mit Eigentümer-Zugang, dann `php -S` mit einem kleinen Router für `intern/public` und
-  `extern/public` (Rollen `_intern`/`_extern`). Captcha im Test aus der Session-Datei lesen.
-- Playwright-Ablauf: einreichen (falsches Captcha, Fallenfeld, Erfolg), Anmeldung, übernehmen, kommentieren,
+  `extern/public` (Rollen `_intern`/`_extern`). Die Sicherheitsprüfung löst Playwright selbst (JavaScript);
+  für den Weg ohne JavaScript die Rechenfrage aus der Session-Datei lesen (`frage`).
+- Playwright-Ablauf: einreichen (ungültige Prüfung, ohne JavaScript, Fallenfeld, Erfolg), Anmeldung, übernehmen, kommentieren,
   abschließen, löschen, Mitglied einladen, Link einlösen, Rechte (403), CSRF (403), Passwortwechsel, Deaktivierung.
 - Rollen mit `psql` prüfen (extern: jede Tabelle „permission denied“).
 - `bash -n deploy.sh`, `shellcheck -S warning deploy.sh` (die Warnungen zu deutschen Anführungszeichen sind gewollt).

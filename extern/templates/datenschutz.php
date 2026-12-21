@@ -13,7 +13,7 @@
     </ul>
     <p>Nicht gespeichert werden: IP-Adresse, Uhrzeit, Browser, Betriebssystem oder andere technische Merkmale. Der Server führt für dieses Formular kein Zugriffsprotokoll. Personenbezogene Daten enthält die Beschwerde nur, wenn Sie sie selbst hineinschreiben.</p>
     <h2>3. Cookies</h2>
-    <p>Für das Sicherheitsbild wird ein technisch notwendiges Sitzungs-Cookie gesetzt. Es enthält nur eine zufällige Kennung, wird nach dem Absenden gelöscht und spätestens beim Schließen des Browsers entfernt.</p>
+    <p>Für die Sicherheitsprüfung gegen Spam wird ein technisch notwendiges Sitzungs-Cookie gesetzt. Die Prüfung rechnet Ihr Browser selbst; dabei werden keine Daten an Dritte übertragen. Es enthält nur eine zufällige Kennung, wird nach dem Absenden gelöscht und spätestens beim Schließen des Browsers entfernt.</p>
     <h2>4. Speicherdauer</h2>
     <p>Abgeschlossene Beschwerden werden nach Ablauf der vom Betriebsrat festgelegten Frist automatisch gelöscht.</p>
     <h2>5. Ihre Rechte</h2>
