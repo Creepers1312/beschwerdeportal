@@ -6,6 +6,9 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Neu
+- **Betriebshandbuch** für die IT (`docs/BETRIEB.md`): Aufbau, Schlüssel und wo sie hingehören, regelmäßige Aufgaben,
+  Update und Rückweg, Sicherung und Wiederherstellung, Umzug auf einen neuen Server, was bei welcher Checkmk-Meldung
+  zu tun ist, Fehlersuche, Datenschutz im Betrieb und alle Einstellungen der `.env`.
 - **Anleitung mit Videos** unter „Hilfe“: bebilderte Anwenderanleitung für alle Rollen (Anmelden, Bearbeiten, Suchen,
   Löschen, Formular und Anonymität, Benachrichtigung, Einstellungen, Mein Konto, Handy, häufige Fragen) mit fünf kurzen
   Videos mit Sprecher und Untertiteln. Sie übernimmt Name, Logo, Farbe und die eingestellten Fristen des Portals.

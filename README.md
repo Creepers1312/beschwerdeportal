@@ -24,6 +24,9 @@ und bindet vorhandene Systeme an (Reverse Proxy, Mailserver, Checkmk, Sicherungs
 
 Alle Namen und Beschwerden in Bildern und Videos sind erfunden.
 
+Für die IT: das **[Betriebshandbuch](docs/BETRIEB.md)** – Aufbau, Schlüssel, regelmäßige Aufgaben, Update und
+Rückweg, Sicherung und Wiederherstellung, Umzug im Notfall, Checkmk-Meldungen und was zu tun ist, Fehlersuche.
+
 ---
 
 ## Inhalt
@@ -361,6 +364,7 @@ deploy/compose.proxy.yml  Betriebsart „proxy“
 deploy.sh               Installer/Updater
 tests/e2e.js            Browser-Test des ganzen Ablaufs (Playwright)
 tests/anleitung.js      erzeugt Bilder und Videos der Anleitung (mit tests/demo.php als Beispieldaten)
+docs/BETRIEB.md         Betriebshandbuch für die IT
 docs/anleitung/         Anwenderanleitung mit Bildern und Videos (im internen Bereich unter /hilfe)
 .github/workflows/      automatische Prüfung bei jedem Pull Request
 ```

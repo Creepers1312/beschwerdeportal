@@ -95,6 +95,11 @@ docker/   Dockerfile mit Zielen `intern`, `extern` und `sicherung` (intern + pg_
   alle Mitglieder/Beschwerden – nur Testinstanz). Nach sichtbaren Änderungen an der Oberfläche neu erzeugen und Texte
   in `index.html` anpassen. Stimme: Piper „thorsten-high“ (huggingface.co).
 
+## Betriebshandbuch
+- `docs/BETRIEB.md` für die IT (Aufbau, Schlüssel, Update/Rückweg, Sicherung, Notfall-Umzug, Checkmk-Tabelle mit
+  Maßnahmen, Fehlersuche, `.env`-Referenz). Bei neuen Diensten, Befehlen in `deploy.sh`, Checkmk-Diensten oder
+  `.env`-Werten dort mitpflegen (wie README und `.env.example`).
+
 ## Testen
 - Lokal ohne Docker: Postgres-Container (`postgres:17-alpine`, über `mirror.gcr.io` falls Docker Hub limitiert),
   `php bin/migrate.php` mit Eigentümer-Zugang, dann `php -S` mit einem kleinen Router für `intern/public` und
