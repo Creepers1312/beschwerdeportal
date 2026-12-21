@@ -1,3 +1,4 @@
+<a class="zurueck" href="/"><?= icon('pfeil-links', 'i klein') ?> Zurück zum Formular <span class="en">/ back</span></a>
 <section class="karte text">
     <h1>Was bedeutet hier „anonym“?</h1>
     <p>Webserver schreiben normalerweise bei jedem Aufruf ein Protokoll: welche IP-Adresse, welcher Browser, welche Seite und zu welcher Uhrzeit. Darüber ließe sich unter Umständen nachvollziehen, wer eine Beschwerde geschrieben hat.</p>
@@ -11,5 +12,4 @@
     <p>Bitte bedenken Sie: Was Sie in die Beschwerde schreiben (Namen, Abteilung, Schichten, sehr persönliche Formulierungen), kann Rückschlüsse auf Sie erlauben. Wenn Sie eine Antwort möchten, geben Sie bewusst Ihre Kontaktdaten an.</p>
     <h2 class="en">What does “anonymous” mean here?</h2>
     <p class="en">This form keeps no access log, stores no IP addresses, times or browser data, and encrypts your text before it is stored. Only what you write yourself can identify you.</p>
-    <p><a class="knopf" href="/">Zurück zum Formular / back</a></p>
 </section>

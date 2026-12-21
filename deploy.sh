@@ -306,10 +306,11 @@ backups_aufraeumen() {  # nur die automatischen Sicherungen vor Updates rotieren
   keep=$(env_get BACKUP_KEEP); keep=${keep:-14}
   dir=$(backup_dir)
   [ -d "$dir" ] || return 0
-  ls -1t "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_vor-Update.sql.gz "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_vor-Update.sql.gz.age 2>/dev/null \
+  { ls -1t "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_vor-Update.sql.gz "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_vor-Update.sql.gz.age 2>/dev/null || true; } \
     | tail -n +"$((keep + 1))" | while read -r f; do rm -f "$f"; done
+  # (ls endet mit Fehler, wenn ein Muster nichts findet – mit pipefail würde das Skript sonst abbrechen)
   # Tägliche Sicherungen (cron: ./deploy.sh backup taeglich) ebenfalls rotieren
-  ls -1t "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_taeglich.sql.gz "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_taeglich.sql.gz.age 2>/dev/null \
+  { ls -1t "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_taeglich.sql.gz "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_taeglich.sql.gz.age 2>/dev/null || true; } \
     | tail -n +"$((keep + 1))" | while read -r f; do rm -f "$f"; done
 }
 

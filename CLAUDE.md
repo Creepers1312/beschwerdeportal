@@ -40,6 +40,13 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
 - Container: `read_only`, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp` (Apache-Laufzeit, Sessions).
 - Protokoll und Checkmk enthalten nie Inhalte.
 
+## Gestaltung
+- Ein Gestaltungssystem für beide Teile: CSS-Variablen in `intern/public/assets/app.css` und
+  `extern/public/assets/extern.css` (gleiche Werte – bei Änderungen beide anpassen). Kein JavaScript (CSP ohne script-src).
+- Symbole als Inline-SVG über `icon('name')` (Liste `ICONS` in `intern/src/helpers.php` bzw. `extern/src/funktionen.php`),
+  Avatare über `avatar($name)` (Farbe nur per Klasse, keine Inline-Styles – CSP `style-src 'self'`).
+- Akzentfarbe `AKZENT_FARBE` wird als `/farbe.css` ausgeliefert (geprüft auf `#rrggbb`).
+
 ## Testen
 - Lokal ohne Docker: Postgres-Container (`postgres:17-alpine`, über `mirror.gcr.io` falls Docker Hub limitiert),
   `php bin/migrate.php` mit Eigentümer-Zugang, dann `php -S` mit einem kleinen Router für `intern/public` und

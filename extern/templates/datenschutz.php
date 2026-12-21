@@ -1,3 +1,4 @@
+<a class="zurueck" href="/"><?= icon('pfeil-links', 'i klein') ?> Zurück zum Formular <span class="en">/ back</span></a>
 <section class="karte text">
 <?php if ($eigene = inhalt_datei('datenschutz.html')): ?>
     <?php readfile($eigene); /* vom Betreiber hinterlegt (./inhalte/datenschutz.html) */ ?>
@@ -18,5 +19,4 @@
     <h2>5. Ihre Rechte</h2>
     <p>Da keine Daten gespeichert werden, die Sie identifizieren, kann eine Beschwerde in der Regel keiner Person zugeordnet werden. Bei Fragen wenden Sie sich bitte an den Betriebsrat oder die bzw. den Datenschutzbeauftragten Ihres Unternehmens.</p>
 <?php endif; ?>
-    <p><a class="knopf" href="/">Zurück zum Formular / back</a></p>
 </section>

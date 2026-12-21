@@ -63,6 +63,13 @@ try {
             sitzung_beenden();
             weiter('/danke');
 
+        case 'GET /farbe.css':
+            // Akzentfarbe aus der .env – als Datei, weil die CSP keine Inline-Styles erlaubt
+            header('Content-Type: text/css; charset=utf-8');
+            header('Cache-Control: public, max-age=300');
+            echo ($f = akzent()) ? ":root { --akzent: $f; }\n" : "/* Standardfarbe */\n";
+            exit;
+
         case 'GET /danke':
             seite('danke');
 

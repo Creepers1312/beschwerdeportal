@@ -1,14 +1,16 @@
-<section class="karte schmal">
+<section class="karte einstieg-karte">
     <h1>Passwort vergessen</h1>
+    <p class="unterzeile">Sie erhalten einen Link, mit dem Sie ein neues Passwort festlegen.</p>
     <?php if (!$mail): ?>
-        <div class="meldung warn">Es ist kein Mailversand eingerichtet. Bitte wenden Sie sich an die Administration Ihres Betriebsrats.</div>
+        <div class="meldung warn"><?= icon('warnung') ?><span>Es ist kein Mailversand eingerichtet. Bitte wenden Sie sich an die Administration Ihres Betriebsrats.</span></div>
     <?php endif; ?>
-    <p>Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten einen Link, mit dem Sie ein neues Passwort festlegen.</p>
-    <form method="post" action="/passwort/vergessen">
+    <form method="post" action="/passwort/vergessen" class="formular">
         <?= csrf_field() ?>
-        <label for="email">E-Mail</label>
-        <input id="email" name="email" type="email" autocomplete="username" required autofocus>
-        <button class="knopf voll">Link anfordern</button>
+        <div class="feld">
+            <label for="email">E-Mail</label>
+            <div class="eingabe-symbol"><?= icon('mail') ?><input id="email" name="email" type="email" autocomplete="username" placeholder="name@firma.de" required autofocus></div>
+        </div>
+        <button class="knopf voll gross"><?= icon('senden') ?> Link anfordern</button>
     </form>
-    <p class="unten"><a href="/login">Zurück zur Anmeldung</a></p>
+    <p class="einstieg-hinweis"><a href="/login"><?= icon('pfeil-links', 'i klein') ?> Zurück zur Anmeldung</a></p>
 </section>

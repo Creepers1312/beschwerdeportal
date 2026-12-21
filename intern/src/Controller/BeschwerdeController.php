@@ -15,9 +15,30 @@ final class BeschwerdeController
     public function index(): void
     {
         $status = ($_GET['status'] ?? '') === 'abgeschlossen' ? 'abgeschlossen' : 'offen';
+        $filter = in_array($_GET['filter'] ?? '', ['ungelesen', 'meine', 'frei'], true) ? $_GET['filter'] : 'alle';
+        $suche = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
+        $ich = (int) Auth::id();
+
+        $alle = Beschwerden::liste($status, $ich);
+        // Betreffe sind verschlüsselt gespeichert – gesucht wird deshalb erst nach dem Entschlüsseln
+        if ($suche !== '') {
+            $alle = array_values(array_filter($alle, fn ($b) => mb_stripos($b['betreff'], $suche) !== false
+                || (ctype_digit(ltrim($suche, '#')) && (int) ltrim($suche, '#') === (int) $b['id'])));
+        }
+        $passt = [
+            'alle' => fn ($b) => true,
+            'ungelesen' => fn ($b) => !$b['gelesen'],
+            'meine' => fn ($b) => (int) $b['zustaendig_id'] === $ich,
+            'frei' => fn ($b) => !$b['zustaendig_id'],
+        ];
+        $zahlen = array_map(fn ($f) => count(array_filter($alle, $f)), $passt);
+
         View::render('beschwerden/index', [
             'status' => $status,
-            'liste' => Beschwerden::liste($status, (int) Auth::id()),
+            'filter' => $filter,
+            'suche' => $suche,
+            'liste' => array_values(array_filter($alle, $passt[$filter])),
+            'zahlen' => $zahlen,
             'anzahl' => Beschwerden::anzahl(),
         ], $status === 'offen' ? 'Offene Beschwerden' : 'Abgeschlossene Beschwerden');
     }

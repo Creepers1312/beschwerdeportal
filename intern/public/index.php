@@ -40,6 +40,7 @@ $r->post('/passwort/vergessen', [P::class, 'vergessen'], null);
 $r->get('/passwort/neu', [P::class, 'neuForm'], null);
 $r->post('/passwort/neu', [P::class, 'neu'], null);
 $r->get('/logo.png', [H::class, 'logo'], null);
+$r->get('/farbe.css', [H::class, 'farbe'], null);
 
 $r->get('/', [B::class, 'index']);
 $r->get('/beschwerden/{id}', [B::class, 'zeigen']);

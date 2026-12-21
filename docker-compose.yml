@@ -100,6 +100,7 @@ services:
       DB_PASSWORD: ${DB_INTERN_PASSWORD:?DB_INTERN_PASSWORD fehlt}
       APP_ENV: ${APP_ENV:-prod}
       APP_NAME: ${APP_NAME:-Beschwerdeportal}
+      AKZENT_FARBE: ${AKZENT_FARBE:-}
       APP_URL: ${APP_URL:-http://localhost:8080}
       EXTERN_URL: ${EXTERN_URL:-}
       INHALT_SCHLUESSEL: ${INHALT_SCHLUESSEL:?INHALT_SCHLUESSEL fehlt - bitte ./deploy.sh ausführen}
@@ -165,6 +166,7 @@ services:
       DB_USER: ${DB_USER:-beschwerdeportal}_extern
       DB_PASSWORD: ${DB_EXTERN_PASSWORD:?DB_EXTERN_PASSWORD fehlt}
       APP_NAME: ${APP_NAME:-Beschwerdeportal}
+      AKZENT_FARBE: ${AKZENT_FARBE:-}
       EXTERN_URL: ${EXTERN_URL:-}
       INHALT_OEFFENTLICH: ${INHALT_OEFFENTLICH:?INHALT_OEFFENTLICH fehlt}
     volumes:

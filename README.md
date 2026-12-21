@@ -230,6 +230,7 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 | `SITZUNG_MINUTEN` | 30 | Abmeldung nach Leerlauf |
 | `EINREICHUNG_LIMIT_STUNDE` | 30 | Flutbremse für das Formular |
 | `MAIL_*` | – | zentraler Mailserver |
+| `AKZENT_FARBE` | Blau | Hausfarbe für Knöpfe, Markierungen und Logo-Fläche, z. B. `#0e7c66` |
 | `BACKUP_DIR` / `BACKUP_KEEP` | ./backups / 14 | Sicherungen |
 
 ---
@@ -239,6 +240,10 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 Optional im Ordner `inhalte/` (nicht in Git, schreibgeschützt eingebunden, ohne Neustart wirksam):
 `logo.png`, `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt) und `anleitung.pdf`
 (Anwenderdokumentation unter „Hilfe“). Logo und Anleitung des alten Portals können direkt dorthin kopiert werden.
+
+Die Oberfläche passt sich an: Mit `AKZENT_FARBE=#rrggbb` in der `.env` (danach `./deploy.sh`) erscheinen Knöpfe,
+Markierungen und das Zeichen im Kopf in der Hausfarbe; das Logo ersetzt das Standardzeichen. Hell- und
+Dunkelmodus folgen der Einstellung des Geräts.
 
 ---
 

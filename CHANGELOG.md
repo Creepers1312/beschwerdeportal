@@ -5,6 +5,20 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Neues, einheitliches Design für Formular und internen Bereich: Seitenleiste mit Symbolen, Hell-/Dunkelmodus,
+  für Handy und Desktop, ohne externe Ressourcen.
+- Übersicht der Beschwerden als übersichtliche Liste mit Filtern (Ungelesen, Mir zugewiesen, Ohne Zuständigkeit)
+  und Suche nach Betreff oder Nummer.
+- Einzelansicht mit Bearbeitungsleiste, Kommentaren als Verlauf und „Gelesen von“ mit Namen.
+- Formular in drei klaren Schritten, Hinweis zur Anonymität direkt am Text.
+
+### Neu
+- `AKZENT_FARBE` in der `.env`: Hausfarbe für die Oberfläche.
+
+### Behoben
+- `./deploy.sh` brach beim Aufräumen ab, wenn noch keine täglichen oder verschlüsselten Sicherungen vorhanden waren.
+
 ## [1.0.0] – 2026-12-21
 
 Neuaufbau des alten Beschwerdeportals (zwei Apache-VirtualHosts) als Docker-Umgebung.

@@ -19,6 +19,7 @@ final class Beschwerden
                    EXISTS (SELECT 1 FROM beschwerde_gelesen g WHERE g.beschwerde_id = b.id AND g.mitglied_id = :ich) AS gelesen,
                    (SELECT string_agg(m.vorname || ' ' || m.nachname, ', ' ORDER BY g.zeit)
                       FROM beschwerde_gelesen g JOIN mitglied m ON m.id = g.mitglied_id WHERE g.beschwerde_id = b.id) AS gelesen_von,
+                   (SELECT count(*) FROM beschwerde_gelesen g WHERE g.beschwerde_id = b.id) AS gelesen_anzahl,
                    (SELECT count(*) FROM kommentar k WHERE k.beschwerde_id = b.id) AS kommentare
             FROM beschwerde b
             LEFT JOIN mitglied z ON z.id = b.zustaendig_id

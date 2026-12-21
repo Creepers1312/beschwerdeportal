@@ -32,4 +32,13 @@ final class HilfeController
         header('Cache-Control: public, max-age=3600');
         readfile($f);
     }
+
+    /** Akzentfarbe aus der .env (AKZENT_FARBE) als kleines Stylesheet – Inline-Styles verbietet die CSP. */
+    public function farbe(): void
+    {
+        header('Content-Type: text/css; charset=utf-8');
+        header('Cache-Control: public, max-age=300');
+        $f = akzent();
+        echo $f ? ":root { --akzent: $f; }\n" : "/* Standardfarbe */\n";
+    }
 }
