@@ -1,0 +1,62 @@
+# Automatische Prüfung bei jedem Pull Request und auf main
+name: Prüfung
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  statisch:
+    name: Syntax und Skripte
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: PHP-Syntax
+        run: find intern extern -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: deploy.sh
+        run: |
+          bash -n deploy.sh
+          # SC1111: deutsche Anführungszeichen in Texten sind gewollt
+          LANG=C.UTF-8 shellcheck -S warning -e SC1111 deploy.sh
+      - name: JavaScript
+        run: |
+          node --check extern/public/assets/pruefung.js
+          node --check tests/e2e.js
+
+  ablauf:
+    name: Installation und Browser-Test
+    runs-on: ubuntu-latest
+    needs: statisch
+    steps:
+      - uses: actions/checkout@v5
+      - name: Installieren mit deploy.sh
+        run: ./deploy.sh --yes --no-pull
+      - name: Testkonto anlegen
+        run: docker compose exec -T intern php bin/create-admin.php admin@example.test Test-Passwort-123 Test Admin
+      - name: Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Browser-Test
+        env:
+          ADMIN_EMAIL: admin@example.test
+          ADMIN_PASSWORT: Test-Passwort-123
+        run: node tests/e2e.js
+      - name: Datenbankrollen
+        run: |
+          # Das Formular darf keine Tabelle lesen
+          wert() { grep "^$1=" .env | cut -d= -f2-; }
+          DB_USER=$(wert DB_USER); DB_NAME=$(wert DB_NAME); DB_EXTERN_PASSWORD=$(wert DB_EXTERN_PASSWORD)
+          for t in beschwerde kommentar mitglied einstellung; do
+            aus=$(docker compose exec -T -e PGPASSWORD="$DB_EXTERN_PASSWORD" db \
+                    psql -h 127.0.0.1 -U "${DB_USER}_extern" -d "$DB_NAME" -c "SELECT 1 FROM $t LIMIT 1" 2>&1 || true)
+            echo "$t: $aus"
+            echo "$aus" | grep -q "permission denied" || { echo "::error::Rolle extern darf $t lesen"; exit 1; }
+          done
+      - name: Protokolle bei Fehler
+        if: failure()
+        run: docker compose logs --tail=200

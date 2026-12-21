@@ -1,0 +1,172 @@
+// Browser-Test des ganzen Ablaufs – NUR gegen eine Testinstanz (legt Beschwerden und ein Testmitglied an).
+//
+//   ADMIN_EMAIL=… ADMIN_PASSWORT=… node tests/e2e.js
+//
+// Umgebung (Vorgaben in Klammern):
+//   INTERN_URL (http://127.0.0.1:8080), EXTERN_URL (http://127.0.0.1:8081)
+//   SESSION_CMD  liest eine Sitzungsdatei des Formulars, {id} = Sitzungskennung
+//                (docker compose exec -T extern cat /tmp/sess_{id}); OHNE_JS=0 überspringt diesen Teil
+//   BILDER       Ordner für Screenshots (leer = keine)
+// Voraussetzung: Playwright mit Chromium (npm i playwright && npx playwright install chromium), kein Mailserver
+// in der Testinstanz (dann zeigt die Oberfläche Einladungslinks direkt an).
+const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+
+const INT = (process.env.INTERN_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
+const EXT = (process.env.EXTERN_URL || 'http://127.0.0.1:8081').replace(/\/$/, '');
+const ADMIN = process.env.ADMIN_EMAIL, PW = process.env.ADMIN_PASSWORT;
+const SESSION_CMD = process.env.SESSION_CMD || 'docker compose exec -T extern cat /tmp/sess_{id}';
+const BILDER = process.env.BILDER || '';
+if (!ADMIN || !PW) { console.error('ADMIN_EMAIL und ADMIN_PASSWORT setzen (Konto einer Testinstanz).'); process.exit(2); }
+
+const T = Date.now().toString(36);                 // eindeutige Kennung dieses Laufs
+const ok = (c, m) => { if (!c) { console.error('FEHLER: ' + m); process.exitCode = 1; } else console.log('ok  ' + m); };
+const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ path: `${BILDER}/${name}.png`, fullPage: voll }); };
+
+(async () => {
+  const browser = await chromium.launch();
+  const fehler = [];
+  const neu = async (opts = {}) => {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+    const p = await c.newPage();
+    // Fehlerseiten mit 4xx sind Teil des Tests, alles andere (z. B. CSP-Verstöße) nicht
+    p.on('console', m => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) fehler.push(m.text()); });
+    p.on('pageerror', e => fehler.push(e.message));
+    return [c, p];
+  };
+  const betreff = { eins: `Test ${T}: Lüftung`, zwei: `Test ${T}: Schichtplan`, drei: `Test ${T}: ohne JavaScript` };
+
+  // ---------- Formular ----------
+  const [ce, pe] = await neu();
+  const geprueft = () => pe.waitForSelector('#pruefung.ok', { timeout: 60000 });
+  await pe.goto(EXT + '/');
+  await bild(pe, 'extern-formular');
+  await pe.fill('#betreff', betreff.eins);
+  await pe.fill('#beschwerde', 'Die Lüftung ist defekt.\n<script>alert(1)</script>');
+  await pe.check('input[name=datenschutz]');
+  await geprueft();
+  ok((await pe.locator('.pruefung-text').innerText()).includes('Bestanden'), 'Sicherheitsprüfung läuft automatisch durch');
+  await pe.evaluate(() => { document.querySelector('input[name=pow]').value = '1'; });
+  await pe.waitForTimeout(3200);
+  await pe.click('button.knopf');
+  ok(await pe.locator('.meldung.fehler').isVisible(), 'manipulierte Prüfung wird abgelehnt');
+  ok((await pe.inputValue('#beschwerde')).includes('Lüftung'), 'Text bleibt nach Fehler erhalten');
+  await pe.check('input[name=datenschutz]');
+  await geprueft();
+  await pe.click('button.knopf');
+  await pe.waitForURL(/\/danke$/);
+  ok(true, 'Beschwerde eingereicht');
+  await bild(pe, 'extern-danke', false);
+  ok(!(await ce.cookies(EXT)).some(c => c.name === 'bp_extern'), 'Sitzungs-Cookie nach dem Absenden gelöscht');
+
+  await pe.goto(EXT + '/');
+  await pe.fill('#betreff', 'Spam'); await pe.fill('#beschwerde', 'Spam');
+  await pe.evaluate(() => { document.querySelector('#website').value = 'http://spam.example'; });
+  await pe.check('input[name=datenschutz]'); await geprueft();
+  await pe.waitForTimeout(3200); await pe.click('button.knopf');
+  ok(await pe.locator('.meldung.fehler').isVisible(), 'Fallenfeld greift');
+
+  await pe.fill('#betreff', betreff.zwei); await pe.fill('#beschwerde', 'Zu kurzfristig.');
+  await pe.check('input[name=datenschutz]');
+  await pe.click('button.knopf');                   // sofort: das Formular wartet selbst auf die Prüfung
+  await pe.waitForURL(/\/danke$/, { timeout: 60000 });
+  ok(true, 'Absenden wartet auf die Prüfung');
+
+  if (process.env.OHNE_JS !== '0') {
+    const [cn, pn] = await neu({ javaScriptEnabled: false });
+    const summe = async () => {
+      const sid = decodeURIComponent((await cn.cookies(EXT)).find(c => c.name === 'bp_extern').value);
+      const s = execSync(SESSION_CMD.replace('{id}', sid)).toString();
+      const m = s.match(/frage\|a:2:\{i:0;i:(\d);i:1;i:(\d);\}/);
+      return +m[1] + +m[2];
+    };
+    await pn.goto(EXT + '/');
+    ok(await pn.locator('#antwort').isVisible(), 'ohne JavaScript erscheint die Rechenfrage');
+    await pn.fill('#betreff', betreff.drei); await pn.fill('#beschwerde', 'Text'); await pn.check('input[name=datenschutz]');
+    await pn.fill('#antwort', String((await summe()) + 1)); await pn.waitForTimeout(3200); await pn.click('button.knopf');
+    ok(await pn.locator('.meldung.fehler').isVisible(), 'falsche Antwort wird abgelehnt');
+    await pn.check('input[name=datenschutz]'); await pn.fill('#antwort', String(await summe())); await pn.click('button.knopf');
+    ok(pn.url().endsWith('/danke'), 'ohne JavaScript eingereicht');
+    await cn.close();
+  }
+
+  // ---------- Interner Bereich ----------
+  const [, pi] = await neu();
+  await pi.goto(INT + '/');
+  ok(pi.url().endsWith('/login'), 'ohne Anmeldung -> Anmeldeseite');
+  await bild(pi, 'intern-login', false);
+  await pi.fill('#email', ADMIN); await pi.fill('#passwort', PW + 'x'); await pi.click('button.knopf');
+  ok(await pi.locator('.meldung.fehler').isVisible(), 'falsches Passwort abgelehnt');
+  await pi.fill('#email', ADMIN.toUpperCase()); await pi.fill('#passwort', PW); await pi.click('button.knopf');
+  ok(await pi.locator('h1').innerText() === 'Beschwerden', 'Anmeldung (E-Mail ohne Groß-/Kleinschreibung)');
+  const zeile = (b) => pi.locator('a.fall', { hasText: b });
+  ok(await zeile(betreff.eins).evaluate(a => a.classList.contains('ungelesen')), 'neue Beschwerde als ungelesen markiert');
+  await bild(pi, 'intern-uebersicht');
+  await pi.goto(INT + '/?q=' + encodeURIComponent(`Test ${T}`));
+  ok(await pi.locator('a.fall').count() >= 2, 'Suche nach Betreff');
+  await zeile(betreff.eins).click();
+  const nr = pi.url().split('/').pop();
+  ok((await pi.locator('.fall-text .text').innerText()).includes('<script>alert(1)</script>'), 'Inhalt entschlüsselt und sicher ausgegeben');
+  await pi.click('button:has-text("Übernehmen")');
+  ok((await pi.locator('.zustaendig-gross').innerText()).includes('(Sie)'), 'übernommen');
+  await pi.fill('#text', 'Mit dem Hausmeister gesprochen.'); await pi.click('button:has-text("Kommentar speichern")');
+  ok(await pi.locator('.eintrag').count() === 1, 'Kommentar gespeichert');
+  await bild(pi, 'intern-beschwerde');
+  await pi.goto(INT + '/?filter=meine');
+  ok(await zeile(betreff.eins).count() === 1, 'Filter „Mir zugewiesen“');
+  await pi.goto(INT + '/beschwerden/' + nr);
+  await pi.click('button:has-text("Abschließen")');
+  await pi.goto(INT + '/?status=abgeschlossen');
+  ok(await zeile(betreff.eins).count() === 1, 'abgeschlossen');
+  await zeile(betreff.eins).click();
+  await pi.click('summary'); await pi.check('input[name=bestaetigt]'); await pi.click('button:has-text("Endgültig löschen")');
+  ok((await pi.locator('.meldung.ok').innerText()).includes('endgültig gelöscht'), 'endgültig gelöscht');
+
+  // Mitglied einladen (ohne Mailserver: Link wird angezeigt)
+  const mail = `test-${T}@example.test`;
+  await pi.goto(INT + '/mitglieder/0');
+  await pi.fill('#vorname', 'Test'); await pi.fill('#nachname', 'Mitglied ' + T); await pi.fill('#email', mail);
+  await pi.click('button:has-text("Anlegen")');
+  const mitglied = pi.url().split('/').pop();
+  const roh = await pi.locator('.link-feld').inputValue().catch(() => '');
+  // Der Link enthält die öffentliche Adresse (APP_URL); der Test ruft ihn über INTERN_URL auf
+  const link = roh ? INT + new URL(roh).pathname + new URL(roh).search : '';
+  ok(link.includes('/passwort/neu?t='), 'Einladungslink angezeigt (Testinstanz ohne Mailserver)');
+  await pi.goto(INT + '/mitglieder'); await bild(pi, 'intern-mitglieder');
+  const admins = await pi.locator('.etikett.akzent').count();
+  if (admins === 1) {
+    const eigen = await pi.locator('tr', { hasText: ADMIN.toLowerCase() }).locator('a.person-name').getAttribute('href');
+    await pi.goto(INT + eigen); await pi.uncheck('input[name=admin]'); await pi.click('button:has-text("Speichern")');
+    ok((await pi.locator('.meldung.fehler').innerText()).includes('mindestens ein aktiver Administrator'), 'letzter Administrator geschützt');
+  }
+
+  const [, pb] = await neu();
+  await pb.goto(link);
+  await pb.fill('#passwort', 'TestPasswort-' + T); await pb.fill('#passwort2', 'TestPasswort-' + T); await pb.click('button.knopf');
+  ok(pb.url().endsWith('/login'), 'Passwort über Einladung gesetzt');
+  await pb.goto(link); ok(pb.url().endsWith('/passwort/vergessen'), 'Einladungslink nur einmal nutzbar');
+  await pb.goto(INT + '/login'); await pb.fill('#email', mail); await pb.fill('#passwort', 'TestPasswort-' + T); await pb.click('button.knopf');
+  ok(await pb.locator('h1').innerText() === 'Beschwerden', 'Mitglied angemeldet');
+  ok(await pb.locator('a.fall', { hasText: betreff.zwei }).evaluate(a => a.classList.contains('ungelesen')), 'Mitglied sieht die Beschwerde als ungelesen');
+  ok((await pb.goto(INT + '/mitglieder')).status() === 403, 'Mitglied ohne Adminrechte: Verwaltung gesperrt (403)');
+  const zweiNr = (await pb.goto(INT + '/?q=' + encodeURIComponent(betreff.zwei)), await pb.locator('a.fall').first().getAttribute('href')).split('/').pop();
+  ok((await pb.request.post(`${INT}/beschwerden/${zweiNr}/abschliessen`, { form: { _csrf: 'falsch' } })).status() === 403, 'CSRF-Schutz greift (403)');
+  await pb.goto(INT + '/konto');
+  await pb.fill('#alt', 'TestPasswort-' + T); await pb.fill('#passwort', 'NeuesPasswort-' + T); await pb.fill('#passwort2', 'NeuesPasswort-' + T);
+  await pb.click('button:has-text("Passwort ändern")');
+  ok((await pb.locator('.meldung.ok').innerText()).includes('Passwort geändert'), 'Passwort geändert, Sitzung bleibt');
+  await pi.goto(INT + '/mitglieder/' + mitglied); await pi.uncheck('input[name=aktiv]'); await pi.click('button:has-text("Speichern")');
+  await pb.goto(INT + '/'); ok(pb.url().endsWith('/login'), 'deaktiviertes Konto sofort abgemeldet');
+
+  // Aufräumen: übrige Testbeschwerden abschließen und löschen (das deaktivierte Testmitglied bleibt)
+  for (const b of [betreff.zwei, betreff.drei]) {
+    await pi.goto(INT + '/?q=' + encodeURIComponent(b));
+    if (await zeile(b).count() === 0) continue;
+    await zeile(b).click(); await pi.click('button:has-text("Abschließen")');
+    await pi.goto(INT + '/?status=abgeschlossen&q=' + encodeURIComponent(b)); await zeile(b).click();
+    await pi.click('summary'); await pi.check('input[name=bestaetigt]'); await pi.click('button:has-text("Endgültig löschen")');
+  }
+
+  ok(fehler.length === 0, 'keine Fehler in der Browser-Konsole (z. B. Content-Security-Policy) ' + fehler.join(' | '));
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

@@ -43,7 +43,7 @@
 #            -> im Proxy als Ziel http://<projekt>-intern:8080 bzw. http://<projekt>-extern:8080
 #
 #  Ohne Rückfragen, z. B.:
-#     ADMIN_EMAIL=it@firma.de APP_URL=https://br-intern.firma.de EXTERN_URL=https://beschwerde.firma.de ./deploy.sh --yes
+#     ADMIN_EMAIL=it@example.com APP_URL=https://beschwerde-intern.example.com EXTERN_URL=https://beschwerde.example.com ./deploy.sh --yes
 # =============================================================================
 set -Eeuo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
@@ -351,7 +351,7 @@ erstinstallation() {
   fi
 
   betrieb_fragen
-  domain=$(hostname -d 2>/dev/null || true); [[ "$domain" == *.* ]] || domain=example.de
+  domain=$(hostname -d 2>/dev/null || true); [[ "$domain" == *.* ]] || domain=example.com
   name=$(ask "Name des Portals (Kopfzeile)" "${APP_NAME:-Beschwerdeportal}")
   url_e=$(ask "Adresse des öffentlichen Formulars" "${EXTERN_URL:-https://beschwerde.$domain}")
   url_i=$(ask "Adresse des internen Bereichs (Betriebsrat)" "${APP_URL:-https://beschwerde-intern.$domain}")
@@ -697,7 +697,7 @@ mail_test() {
   docker_pruefen
   installiert
   laeuft intern || die "Der interne Bereich läuft nicht (./deploy.sh)."
-  [ -n "${ARGS[0]:-}" ] || die "Aufruf: ./deploy.sh mail-test adresse@firma.de"
+  [ -n "${ARGS[0]:-}" ] || die "Aufruf: ./deploy.sh mail-test adresse@example.com"
   compose exec -T intern php bin/mail-test.php "${ARGS[0]}"
 }
 

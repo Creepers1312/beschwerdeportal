@@ -1,9 +1,9 @@
 # Beschwerdeportal
 
-Anonymes Beschwerdeportal für den Betriebsrat – Nachfolger des alten PHP-Portals mit den zwei VirtualHosts
-„extern“ (Formular) und „intern“ (BR-Dashboard). Läuft in einer gehärteten Docker-Umgebung, wird mit
-`./deploy.sh` installiert und aktualisiert und nutzt die zentralen Systeme (Reverse Proxy, Mailserver,
-Checkmk, Sicherungsablage) – aufgebaut wie Besucherbuch und Shopfloor Board.
+Anonymes Beschwerdeportal für Betriebsräte (und andere Gremien, die vertrauliche Hinweise annehmen): Beschäftigte
+reichen über ein öffentliches Formular anonym ein, die Mitglieder bearbeiten die Beschwerden in einem getrennten
+internen Bereich. Läuft in einer gehärteten Docker-Umgebung, wird mit `./deploy.sh` installiert und aktualisiert
+und bindet vorhandene Systeme an (Reverse Proxy, Mailserver, Checkmk, Sicherungsablage).
 
 - **Öffentliches Formular**: Beschwerde anonym einreichen (Deutsch/Englisch), automatische Sicherheitsprüfung ohne Bilderrätsel, keine IP-Adressen,
   keine Uhrzeit, kein Zugriffsprotokoll.
@@ -22,10 +22,11 @@ Checkmk, Sicherungsablage) – aufgebaut wie Besucherbuch und Shopfloor Board.
 2. [Installation](#installation)
 3. [Zentrale Systeme anbinden](#zentrale-systeme-anbinden)
 4. [Betrieb mit deploy.sh](#betrieb-mit-deploysh)
-5. [Übernahme aus dem alten Portal](#übernahme-aus-dem-alten-portal)
+5. [Übernahme aus einem älteren Portal (optional)](#übernahme-aus-einem-älteren-portal-optional)
 6. [Einstellungen (.env)](#einstellungen-env)
 7. [Eigene Inhalte (Logo, Datenschutz, Anleitung)](#eigene-inhalte)
 8. [Entwicklung und Tests](#entwicklung-und-tests)
+9. [Mitmachen, Sicherheit, Lizenz](#mitmachen-sicherheit-lizenz)
 
 ---
 
@@ -121,8 +122,8 @@ Zwei Proxy Hosts, beide mit SSL-Zertifikat, „Force SSL“ und HSTS:
 
 | Proxy Host | Ziel (`port`) | Ziel (`proxy`) | Zugriff |
 |---|---|---|---|
-| `beschwerde.firma.de` | `http://<server>:EXTERN_PORT` | `http://<projekt>-extern:8080` | öffentlich |
-| `beschwerde-intern.firma.de` | `http://<server>:INTERN_PORT` | `http://<projekt>-intern:8080` | **nur Firmennetz** (Access List) |
+| `beschwerde.example.com` | `http://<server>:EXTERN_PORT` | `http://<projekt>-extern:8080` | öffentlich |
+| `beschwerde-intern.example.com` | `http://<server>:INTERN_PORT` | `http://<projekt>-intern:8080` | **nur Firmennetz** (Access List) |
 
 Für die Anonymität beim Formular zusätzlich das Zugriffsprotokoll des Proxys abschalten. Im Nginx Proxy Manager:
 Proxy Host → *Advanced* → Custom Nginx Configuration:
@@ -141,7 +142,7 @@ Im externen Bereich wird die IP bewusst nie ausgewertet.
 (fragt `deploy.sh` bei der Installation ab). Danach `./deploy.sh` und testen:
 
 ```bash
-./deploy.sh mail-test it@firma.de
+./deploy.sh mail-test it@example.com
 ```
 
 Ohne Mailserver funktioniert alles außer Benachrichtigung und „Passwort vergessen“; Einladungslinks zeigt die
@@ -187,7 +188,7 @@ verschlüsselte Sicherungen (age, privater Schlüssel nicht auf dem Server):
 | `./deploy.sh backup [notiz]` | Sicherung jetzt (`backup taeglich` rotiert zusätzlich) |
 | `./deploy.sh restore DATEI` | Sicherung zurückspielen (sichert vorher) |
 | `./deploy.sh schluessel` | Sicherungen mit age verschlüsseln |
-| `./deploy.sh import DUMP [--probe]` | Übernahme aus dem alten Portal |
+| `./deploy.sh import DUMP [--probe]` | Übernahme aus einem älteren Portal (optional) |
 | `./deploy.sh status` / `logs [dienst]` / `stop` | Zustand, Logs (intern, extern, worker, db), anhalten |
 | `./deploy.sh checkmk [installieren\|entfernen]` | Checkmk Local Check |
 
@@ -195,7 +196,11 @@ Optionen: `--yes` (ohne Rückfragen), `--no-pull`, `--no-build`, `--no-backup`, 
 
 ---
 
-## Übernahme aus dem alten Portal
+## Übernahme aus einem älteren Portal (optional)
+
+Nur nötig, wer vorher das PHP-Portal mit den zwei VirtualHosts „extern“/„intern“ (PostgreSQL, Tabellen
+`beschwerde`/`benutzer`) im Einsatz hatte, aus dem dieses Projekt hervorgegangen ist. Neue Installationen
+überspringen diesen Abschnitt.
 
 Übernommen werden alle Mitglieder **mit ihren bisherigen Passwörtern**, alle nicht gelöschten Beschwerden mit
 Eingangsdatum, Status (offen/abgeschlossen), Kommentar und „gesehen/bearbeitet von“. Im alten Portal
@@ -256,7 +261,7 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 
 Optional im Ordner `inhalte/` (nicht in Git, schreibgeschützt eingebunden, ohne Neustart wirksam):
 `logo.png`, `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt) und `anleitung.pdf`
-(Anwenderdokumentation unter „Hilfe“). Logo und Anleitung des alten Portals können direkt dorthin kopiert werden.
+(Anwenderdokumentation unter „Hilfe“). Logo und Anleitung eines älteren Portals können direkt dorthin kopiert werden.
 
 Die Oberfläche passt sich an: Mit `AKZENT_FARBE=#rrggbb` in der `.env` (danach `./deploy.sh`) erscheinen Knöpfe,
 Markierungen und das Zeichen im Kopf in der Hausfarbe; das Logo ersetzt das Standardzeichen. Hell- und
@@ -278,14 +283,32 @@ docker/                 Dockerfile (Ziele intern/extern), Apache- und PHP-Konfig
 docker-compose.yml      db, migrate, intern, worker, extern – gehärtet
 deploy/compose.proxy.yml  Betriebsart „proxy“
 deploy.sh               Installer/Updater
+tests/e2e.js            Browser-Test des ganzen Ablaufs (Playwright)
+.github/workflows/      automatische Prüfung bei jedem Pull Request
 ```
 
-Lokal starten (Ports 8080/8081):
+Testinstanz starten, Testkonto anlegen und den Test ausführen – Schritt für Schritt in
+[CONTRIBUTING.md](CONTRIBUTING.md). Der Test prüft Formular und Sicherheitsprüfung (mit und ohne JavaScript),
+Fallenfeld, Anmeldung, Suche, Übernehmen, Kommentare, Abschließen, Löschen, Einladung, Rechte, CSRF-Schutz,
+Passwortwechsel und die Abmeldung bei Deaktivierung. Auf GitHub laufen dazu bei jedem Pull Request
+Syntaxprüfungen, `shellcheck`, eine Installation mit `./deploy.sh` und ein Test der Datenbankrollen
+(das Formular darf keine Tabelle lesen).
 
-```bash
-./deploy.sh
-```
+---
 
-Geprüft wird mit Playwright gegen die laufenden Container (Formular einreichen, Sicherheitsprüfung, Fallenfeld,
-Anmeldung, Bearbeitung, Kommentare, Löschen, Mitglieder/Einladung, CSRF, Rechte, Abmeldung bei Deaktivierung),
-mit `psql` gegen die Datenbankrollen (extern darf nichts lesen) und mit `bash -n`/`shellcheck` für `deploy.sh`.
+## Mitmachen, Sicherheit, Lizenz
+
+- Beiträge: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Sicherheitslücken vertraulich melden: [SECURITY.md](SECURITY.md)
+- Änderungen je Version: [CHANGELOG.md](CHANGELOG.md)
+
+### Lizenz
+
+- **Code und Dokumentation**: [GNU Affero General Public License v3.0 oder später](LICENSE) (`AGPL-3.0-or-later`).
+  Wer eine veränderte Fassung als Webanwendung für andere betreibt, muss deren Nutzern den Quellcode der
+  Änderungen anbieten (§ 13). Unverändert eingesetzt genügt der Verweis auf dieses Repository.
+- **Symbole**: beruhen auf [Lucide](https://lucide.dev) (ISC, Teile aus Feather unter MIT), siehe
+  [LICENSES/ISC-Lucide.txt](LICENSES/ISC-Lucide.txt).
+- **Fremde Bestandteile** liegen nicht im Repository, sondern werden beim Bauen geladen und behalten ihre Lizenzen:
+  PHPMailer (LGPL-2.1), die Basis-Images von PHP/Apache und PostgreSQL.
+- Eigene Logos und Texte in `inhalte/` gehören ihren Inhabern und nicht zum Projekt.

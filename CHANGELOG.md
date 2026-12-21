@@ -22,6 +22,11 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Neu
 - `AKZENT_FARBE` in der `.env`: Hausfarbe für die Oberfläche.
+- Lizenz (AGPL-3.0-or-later), Anleitung für Mitwirkende (`CONTRIBUTING.md`) und Browser-Test des ganzen Ablaufs
+  (`tests/e2e.js`), einstellbar auf jede Testinstanz.
+- Automatische Prüfung bei jedem Pull Request: Syntax, `shellcheck`, Installation mit `./deploy.sh`, Browser-Test
+  und Test der Datenbankrollen.
+- Beispiele in Doku und `.env.example` durchgehend mit `example.com`; README ohne Bezug auf eine bestimmte Firma.
 
 ### Behoben
 - `./deploy.sh` brach beim Aufräumen ab, wenn noch keine täglichen oder verschlüsselten Sicherungen vorhanden waren.

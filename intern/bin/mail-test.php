@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** Testmail über den eingestellten Mailserver (./deploy.sh mail-test adresse@firma.de). */
+/** Testmail über den eingestellten Mailserver (./deploy.sh mail-test adresse@example.com). */
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -10,7 +10,7 @@ use App\Mailer;
 
 $an = (string) ($argv[1] ?? '');
 if (!filter_var($an, FILTER_VALIDATE_EMAIL)) {
-    fwrite(STDERR, "Aufruf: mail-test.php adresse@firma.de\n");
+    fwrite(STDERR, "Aufruf: mail-test.php adresse@example.com\n");
     exit(1);
 }
 try {

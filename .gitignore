@@ -6,3 +6,4 @@ import/
 inhalte/*
 !inhalte/LIESMICH.md
 *.log
+node_modules/
