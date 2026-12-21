@@ -71,7 +71,7 @@ function csrf_pruefen(): void
 {
     $t = $_POST['_csrf'] ?? '';
     if (!is_string($t) || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $t)) {
-        throw new \App\Core\HttpException('Das Formular ist abgelaufen. Bitte die Seite neu laden und erneut versuchen.', 419);
+        throw new \App\Core\HttpException('Das Formular ist abgelaufen. Bitte die Seite neu laden und erneut versuchen.', 403);
     }
 }
 

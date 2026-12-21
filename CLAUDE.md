@@ -45,7 +45,7 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
   `php bin/migrate.php` mit Eigentümer-Zugang, dann `php -S` mit einem kleinen Router für `intern/public` und
   `extern/public` (Rollen `_intern`/`_extern`). Captcha im Test aus der Session-Datei lesen.
 - Playwright-Ablauf: einreichen (falsches Captcha, Fallenfeld, Erfolg), Anmeldung, übernehmen, kommentieren,
-  abschließen, löschen, Mitglied einladen, Link einlösen, Rechte (403), CSRF (419), Passwortwechsel, Deaktivierung.
+  abschließen, löschen, Mitglied einladen, Link einlösen, Rechte (403), CSRF (403), Passwortwechsel, Deaktivierung.
 - Rollen mit `psql` prüfen (extern: jede Tabelle „permission denied“).
 - `bash -n deploy.sh`, `shellcheck -S warning deploy.sh` (die Warnungen zu deutschen Anführungszeichen sind gewollt).
 - In der Sandbox ist `deb.debian.org` evtl. gesperrt: dann lässt sich das Image nicht bauen.

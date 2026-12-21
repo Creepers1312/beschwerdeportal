@@ -38,7 +38,7 @@ try {
             };
 
             if (empty($_SESSION['token']) || !hash_equals($_SESSION['token'], $token)) {
-                $formular('Das Formular ist abgelaufen. Ihr Text ist erhalten – bitte das neue Bild abtippen und erneut absenden. / The form has expired, please try again.', 419);
+                $formular('Das Formular ist abgelaufen. Ihr Text ist erhalten – bitte das neue Bild abtippen und erneut absenden. / The form has expired, please try again.', 403);
             }
             if (isset($_POST['neues_bild'])) {
                 $formular(null, 200);
