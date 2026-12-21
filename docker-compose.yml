@@ -54,7 +54,8 @@ services:
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
       TZ: ${TZ:-Europe/Berlin}
     volumes:
-      - db-data:/var/lib/postgresql/data
+      # Datenbank im Projektordner (z. B. /opt/beschwerdeportal/daten/postgres), nicht in einem Docker-Volume
+      - ${DATEN_DIR:-./daten}/postgres:/var/lib/postgresql/data
     networks: [db-intern, db-extern]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
@@ -182,6 +183,3 @@ networks:
     internal: true      # nur db <-> extern
   intern: {}            # Port des internen Bereichs, Mailversand nach außen
   extern: {}            # Port des Formulars
-
-volumes:
-  db-data:

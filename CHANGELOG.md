@@ -17,6 +17,9 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
   schreibt – auf dem eigenen Server, ohne Dienste von Dritten. Ohne JavaScript erscheint eine kurze Rechenfrage.
   Das Formular-Image braucht dafür keine Bildbibliothek mehr.
 
+- Die Datenbank liegt jetzt im Projektordner (`daten/postgres`, einstellbar mit `DATEN_DIR`) statt in einem
+  Docker-Volume. Bestehende Installationen zieht `./deploy.sh` beim nächsten Update automatisch um.
+
 ### Neu
 - `AKZENT_FARBE` in der `.env`: Hausfarbe für die Oberfläche.
 

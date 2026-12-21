@@ -2,6 +2,7 @@
 .env
 intern/vendor
 backups
+daten
 import
 inhalte
 tests

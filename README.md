@@ -95,6 +95,22 @@ alle Passwörter und das Schlüsselpaar, baut die Images, startet alles und zeig
 
 Weitere Mitglieder legt der Administrator danach in der Oberfläche unter **Mitglieder** an.
 
+### Wo liegt was?
+
+Alles liegt im Projektordner, z. B. `/opt/beschwerdeportal`:
+
+| Ordner/Datei | Inhalt |
+|---|---|
+| `.env` | alle Einstellungen, Passwörter und der Schlüssel für die Inhalte (`chmod 600`) |
+| `daten/postgres/` | die Datenbank (`DATEN_DIR`); gehört dem Datenbank-Benutzer im Container, Inhalte verschlüsselt |
+| `backups/` | Sicherungen (`BACKUP_DIR`) |
+| `inhalte/` | optional Logo, eigene Datenschutzerklärung, Anleitung |
+
+Für eine Sicherung des ganzen Servers reicht der Projektordner. Die Datenbankdateien nur bei gestoppten
+Containern kopieren – im laufenden Betrieb ist `./deploy.sh backup` der richtige Weg.
+Ältere Installationen, deren Datenbank noch in einem Docker-Volume lag, zieht `./deploy.sh` beim nächsten
+Update automatisch um; das alte Volume bleibt als Reserve stehen (`docker volume rm <projekt>_db-data`).
+
 ---
 
 ## Zentrale Systeme anbinden
@@ -231,6 +247,7 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 | `EINREICHUNG_LIMIT_STUNDE` | 30 | Flutbremse für das Formular |
 | `MAIL_*` | – | zentraler Mailserver |
 | `AKZENT_FARBE` | Blau | Hausfarbe für Knöpfe, Markierungen und Logo-Fläche, z. B. `#0e7c66` |
+| `DATEN_DIR` | ./daten | Ordner der Datenbank |
 | `BACKUP_DIR` / `BACKUP_KEEP` | ./backups / 14 | Sicherungen |
 
 ---

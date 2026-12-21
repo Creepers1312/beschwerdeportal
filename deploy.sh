@@ -237,7 +237,9 @@ proxy_hinweis() {
 }
 laeuft() { [ -n "$(compose ps -q --status running "$1" 2>/dev/null)" ]; }
 db_starten() {
-  laeuft db || compose up -d --wait db >/dev/null || die "Datenbank startet nicht (docker compose logs db)."
+  laeuft db && return 0
+  daten_ordner   # nie mit leerem Ordner starten, solange die Daten noch im alten Volume liegen
+  compose up -d --wait db >/dev/null || die "Datenbank startet nicht (docker compose logs db)."
 }
 url_intern() { echo "http://127.0.0.1:$(env_get INTERN_PORT)"; }
 url_extern() { echo "http://127.0.0.1:$(env_get EXTERN_PORT)"; }
@@ -268,6 +270,26 @@ inhalt_schluessel_erzeugen() {
 }
 
 # --- Sicherung ------------------------------------------------------------------
+daten_dir() { local d; d=$(env_get DATEN_DIR); echo "${d:-./daten}"; }
+# Datenbankordner anlegen; eine ältere Installation mit Docker-Volume einmalig dorthin umziehen.
+daten_ordner() {
+  local dir abs vol rc=0
+  dir=$(daten_dir)
+  mkdir -p "$dir/postgres" && chmod 700 "$dir" || die "Datenordner $dir lässt sich nicht anlegen."
+  vol="$(projektname)_db-data"
+  "${DOCKER[@]}" volume inspect "$vol" >/dev/null 2>&1 || return 0
+  abs=$(cd "$dir/postgres" && pwd)
+  # Schon Daten im Ordner? Dann nichts tun (geprüft im Container – der Ordner gehört dem Datenbank-Benutzer).
+  "${DOCKER[@]}" run --rm --network none -v "$abs":/nach postgres:17-alpine sh -c '[ -z "$(ls -A /nach)" ]' >/dev/null 2>&1 || return 0
+  step "Datenbank in den Projektordner umziehen"
+  compose stop >/dev/null 2>&1 || true
+  "${DOCKER[@]}" run --rm --network none -v "$vol":/von:ro -v "$abs":/nach postgres:17-alpine \
+    sh -c '[ -z "$(ls -A /nach)" ] && cp -a /von/. /nach/' || rc=$?
+  [ $rc -eq 0 ] || die "Umzug der Datenbank fehlgeschlagen. Die Daten liegen unverändert im Docker-Volume $vol."
+  ok "Datenbank nach $dir/postgres kopiert"
+  ok "Das alte Docker-Volume bleibt als Reserve – nach erfolgreicher Prüfung entfernen: docker volume rm $vol"
+}
+
 backup_dir() { local d; d=$(env_get BACKUP_DIR); echo "${d:-./backups}"; }
 backup_ordner() { local dir; dir=$(backup_dir); mkdir -p "$dir" && chmod 700 "$dir"; }
 schluessel_liste() { env_get BACKUP_SCHLUESSEL | tr ',' ' '; }
@@ -400,7 +422,7 @@ env_ergaenzen() {
   local key val neu=()
   while IFS='=' read -r key val; do
     [[ "$key" =~ ^[A-Z_][A-Z0-9_]*$ ]] || continue
-    # Projektname nie nachträglich setzen: Compose würde sonst ein neues, leeres Volume anlegen
+    # Projektname nie nachträglich setzen (Container- und Netznamen hängen daran)
     [ "$key" = COMPOSE_PROJECT_NAME ] && continue
     grep -qE "^$key=" .env && continue
     [[ "$key" =~ PASSWORD|SCHLUESSEL|OEFFENTLICH ]] && val=""
@@ -455,6 +477,7 @@ starten() {
     ok "Images gebaut (intern, extern)"
   fi
   mkdir -p inhalte
+  daten_ordner
   compose up -d --remove-orphans --wait intern extern worker \
     || { compose ps -a; compose logs --tail 30 migrate 2>/dev/null || true; die "Nicht alle Dienste laufen (./deploy.sh logs)."; }
   ok "Container laufen, Datenbank eingerichtet"
@@ -524,6 +547,7 @@ deploy() {
     echo "                ${Y}Jetzt notieren – das Passwort wird nicht gespeichert. Nach der ersten Anmeldung unter „Mein Konto“ ändern.${N}"
   fi
   [ -n "$(env_get MAIL_HOST)" ] || echo "  Mails:        ${Y}aus${N} (MAIL_HOST in .env setzen, dann ./deploy.sh) – Einladungen dann als Link"
+  echo "  Datenbank:    $(daten_dir)/postgres"
   echo "  Sicherungen:  $(backup_dir)   (./deploy.sh backup, täglich per cron – siehe README)"
   if [ -n "$(schluessel_liste)" ]; then echo "                verschlüsselt (age)"
   else echo "                ${Y}unverschlüsselt – einrichten mit ./deploy.sh schluessel${N}"; fi

@@ -37,6 +37,8 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
 - **Anonymität extern:** kein CustomLog, `ErrorLogFormat` ohne `%a`, `eingang` nur als `date`, keine IP-Auswertung,
   Session nur für Token und Sicherheitsprüfung, nach Erfolg gelöscht. Keine externen Ressourcen.
 - **Netze:** db-intern und db-extern sind `internal`; extern hängt nur an db-extern und extern.
+- Datenbank als Bind-Mount `${DATEN_DIR:-./daten}/postgres` (kein Docker-Volume); `deploy.sh` (`daten_ordner`) legt
+  den Ordner an und zieht ein altes Volume `<projekt>_db-data` einmalig um. `docker compose down -v` löscht die Daten nicht.
 - Container: `read_only`, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp` (Apache-Laufzeit, Sessions).
 - Protokoll und Checkmk enthalten nie Inhalte.
 
