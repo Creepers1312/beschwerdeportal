@@ -14,6 +14,15 @@ und bindet vorhandene Systeme an (Reverse Proxy, Mailserver, Checkmk, Sicherungs
   deaktivieren, Protokoll (wer hat wann was getan – nie Inhalte), Zustand der Dienste.
 - **Benachrichtigung**: Mail an alle Mitglieder bei neuen Beschwerden – ohne Inhalt, nur mit Link, gesammelt zu festen
   Uhrzeiten (damit die Uhrzeit der Mail nicht verrät, wann jemand eine Beschwerde abgeschickt hat).
+- **Anleitung mit Videos**: bebilderte Anwenderanleitung mit kurzen Videos (Sprecher und Untertitel) für alle Rollen,
+  im internen Bereich unter **Hilfe** und als Datei [`docs/anleitung/index.html`](docs/anleitung/index.html).
+
+| | |
+|---|---|
+| ![Übersicht der offenen Beschwerden](docs/anleitung/medien/uebersicht.jpg) | ![Eine Beschwerde bearbeiten](docs/anleitung/medien/beschwerde.jpg) |
+| ![Das anonyme Formular](docs/anleitung/medien/formular-danke.jpg) | ![Einstellungen als Kacheln](docs/anleitung/medien/einstellungen.jpg) |
+
+Alle Namen und Beschwerden in Bildern und Videos sind erfunden.
 
 ---
 
@@ -324,7 +333,7 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 Optional im Ordner `inhalte/` (nicht in Git, schreibgeschützt eingebunden, ohne Neustart wirksam):
 `logo.png`, `symbol.png` (Web-Symbol, quadratisch), `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt, auf Englisch optional
 `datenschutz.en.html`) und `anleitung.pdf`
-(Anwenderdokumentation unter „Hilfe“). Logo und Anleitung eines älteren Portals können direkt dorthin kopiert werden.
+(eigene Anwenderdokumentation, unter „Hilfe“ zusätzlich zur eingebauten Anleitung verlinkt). Logo und Anleitung eines älteren Portals können direkt dorthin kopiert werden.
 
 Logo, Web-Symbol und Hausfarbe lassen sich am einfachsten unter **Einstellungen → Erscheinungsbild** setzen; sie liegen dann in
 der Datenbank (und damit in den Sicherungen) und gelten sofort für Formular und internen Bereich. Ohne Eintrag dort
@@ -351,6 +360,8 @@ docker-compose.yml      db, migrate, intern, worker, sicherung, extern – gehä
 deploy/compose.proxy.yml  Betriebsart „proxy“
 deploy.sh               Installer/Updater
 tests/e2e.js            Browser-Test des ganzen Ablaufs (Playwright)
+tests/anleitung.js      erzeugt Bilder und Videos der Anleitung (mit tests/demo.php als Beispieldaten)
+docs/anleitung/         Anwenderanleitung mit Bildern und Videos (im internen Bereich unter /hilfe)
 .github/workflows/      automatische Prüfung bei jedem Pull Request
 ```
 
@@ -360,6 +371,26 @@ Fallenfeld, Anmeldung, Suche, Übernehmen, Kommentare, Abschließen, Löschen, E
 Passwortwechsel und die Abmeldung bei Deaktivierung. Auf GitHub laufen dazu bei jedem Pull Request
 Syntaxprüfungen, `shellcheck`, eine Installation mit `./deploy.sh` und ein Test der Datenbankrollen
 (das Formular darf keine Tabelle lesen).
+
+### Anleitung neu erzeugen
+
+Nach Änderungen an der Oberfläche die Bilder und Videos neu erzeugen – **nur gegen eine Testinstanz**: `tests/demo.php`
+löscht alle Beschwerden, Mitglieder und das Protokoll und legt erfundene Beispieldaten an.
+
+```bash
+PIPER=~/piper/venv/bin/piper STIMME=~/piper/de_DE-thorsten-high.onnx ANLEITUNG_DEMO=1 node tests/anleitung.js
+```
+
+Das schreibt Screenshots, MP4-Videos mit Sprecher und Untertitel (`.vtt`) nach `docs/anleitung/medien/`
+(`NUR=bilder` oder `NUR=videos` für einen Teil). Braucht Docker (die Beispieldaten werden im Dienst `intern`
+eingespielt), Playwright, `ffmpeg` und für die Stimme [Piper](https://github.com/rhasspy/piper) (`pip install piper-tts`)
+mit der freien Stimme „thorsten-high“ (CC0) von huggingface.co/rhasspy/piper-voices. Ohne `PIPER`/`STIMME` entstehen
+die Videos ohne Ton. Die Sprechertexte stehen im Abschnitt „Videos“ von `tests/anleitung.js`. Danach für Tests wieder
+ein Konto anlegen: `docker compose exec intern php bin/create-admin.php …`.
+
+Im Portal liefert `HilfeController` die Seite nur nach der Anmeldung aus, mit Name, Logo, Web-Symbol, Akzentfarbe und
+den eingestellten Fristen; Bilder, Videos und CSS liefert Apache unter `/hilfe-dateien/`. Die Anleitung kommt ohne
+JavaScript aus (strenge Content-Security-Policy im internen Bereich).
 
 ---
 
@@ -374,6 +405,8 @@ Syntaxprüfungen, `shellcheck`, eine Installation mit `./deploy.sh` und ein Test
 - **Code und Dokumentation**: [GNU Affero General Public License v3.0 oder später](LICENSE) (`AGPL-3.0-or-later`).
   Wer eine veränderte Fassung als Webanwendung für andere betreibt, muss deren Nutzern den Quellcode der
   Änderungen anbieten (§ 13). Unverändert eingesetzt genügt der Verweis auf dieses Repository.
+- **Anleitung** (`docs/anleitung/` mit allen Bildern und Videos): [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
+  Sprecherstimme „Thorsten“ von Thorsten Müller (Thorsten-Voice, CC0), erzeugt mit Piper.
 - **Symbole**: beruhen auf [Lucide](https://lucide.dev) (ISC, Teile aus Feather unter MIT), siehe
   [LICENSES/ISC-Lucide.txt](LICENSES/ISC-Lucide.txt).
 - **Fremde Bestandteile** liegen nicht im Repository, sondern werden beim Bauen geladen und behalten ihre Lizenzen:

@@ -23,4 +23,4 @@
     </tbody>
 </table>
 </div>
-<p class="hinweis" id="rollen-info"><?= icon('info', 'i klein') ?> <span><b>Mitglied</b> bearbeitet Beschwerden · <b>Einstellungen</b> zusätzlich E-Mail-Versand und Logo · <b>Administrator</b> zusätzlich Mitglieder und Protokoll.</span></p>
+<p class="hinweis" id="rollen-info"><?= icon('info', 'i klein') ?> <span><b>Mitglied</b> bearbeitet Beschwerden · <b>Einstellungen</b> zusätzlich Erscheinungsbild und Datenschutz · <b>Administrator</b> zusätzlich Mitglieder, E-Mail-Versand, Sicherungen und Protokoll.</span></p>

@@ -170,8 +170,8 @@ legend { font-size: 14px; font-weight: 650; padding: 0; margin-bottom: 6px; }
 .badge.neu { background: var(--akzent); color: #fff; border-color: transparent; }
 
 /* ---------- Listen & Filter ---------- */
-.tabs { display: flex; gap: 2px; border-bottom: 2px solid var(--linie); margin-bottom: 14px; overflow-x: auto; }
-.tabs a { padding: 10px 16px; text-decoration: none; font-weight: 600; color: var(--leise); margin-bottom: -2px; border-bottom: 3px solid transparent; white-space: nowrap; }
+.tabs { display: flex; gap: 2px; box-shadow: inset 0 -2px 0 var(--linie); margin-bottom: 14px; overflow-x: auto; overflow-y: hidden; }
+.tabs a { padding: 10px 16px; text-decoration: none; font-weight: 600; color: var(--leise); border-bottom: 3px solid transparent; white-space: nowrap; }
 .tabs a[aria-current] { color: var(--ink); border-color: var(--akzent); }
 .tabs small { font-weight: 700; margin-left: 4px; }
 .filter { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }

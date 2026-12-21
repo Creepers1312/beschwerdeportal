@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beschwerdeportal – Anleitung</title>
+<link rel="icon" href="medien/symbol.svg">
+<link rel="stylesheet" href="anleitung.css">
+</head>
+<body>
+
+<header class="kopf" id="start">
+  <div class="kopf-innen">
+    <div>
+      <p class="marke-name">Beschwerdeportal</p>
+      <h1>So funktioniert das Beschwerdeportal</h1>
+      <p>Beschäftigte reichen ihre Beschwerde anonym über ein Formular ein, der Betriebsrat bearbeitet sie im internen Bereich. Jeder Ablauf mit Bild oder kurzem Video mit Sprecher – Untertitel lassen sich im Video einschalten.</p>
+      <div class="wege">
+        <a href="#bearbeiten">Ich bearbeite Beschwerden</a>
+        <a href="#formular" class="zweit">Das Formular</a>
+        <a href="#einstellungen" class="zweit">Ich verwalte</a>
+      </div>
+    </div>
+    <figure>
+      <video src="medien/video-bearbeiten.mp4" poster="medien/video-bearbeiten.jpg" controls playsinline preload="metadata"><track kind="captions" srclang="de" label="Deutsch" src="medien/video-bearbeiten.vtt"></video>
+      <figcaption>Eine neue Beschwerde öffnen, übernehmen, kommentieren und abschließen – mit Erklärung.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Inhalt">
+  <div class="scroll">
+    <a href="#rollen">Rollen</a><a href="#anmelden">Anmelden</a><a href="#uebersicht">Übersicht</a><a href="#bearbeiten">Bearbeiten</a>
+    <a href="#suchen">Suchen</a><a href="#loeschen">Löschen</a><a href="#formular">Formular</a><a href="#anonymitaet">Anonymität</a>
+    <a href="#benachrichtigung">Benachrichtigung</a><a href="#einstellungen">Einstellungen</a><a href="#konto">Mein Konto</a><a href="#handy">Handy</a><a href="#fragen">Fragen</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="rollen">
+  <div class="teil"><h2>Jede Rolle sieht nur, was sie braucht</h2></div>
+  <p class="einleitung">Alle Mitglieder des Betriebsrats lesen und bearbeiten die Beschwerden. Was es darüber hinaus unter „Einstellungen“ gibt, hängt von der Rolle ab. Sie steht unten links unter Ihrem Namen.</p>
+  <table class="rollen stack">
+    <thead><tr><th>Rolle</th><th>Typisch für</th><th>Darf</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Rolle">Mitglied</td><td data-l="Typisch für">Mitglieder des Betriebsrats</td><td data-l="Darf">Beschwerden lesen, übernehmen, kommentieren, abschließen, wieder öffnen und löschen</td></tr>
+      <tr><td data-l="Rolle">Einstellungen</td><td data-l="Typisch für">Vorsitz, Stellvertretung</td><td data-l="Darf">Wie Mitglied, dazu Erscheinungsbild (Logo, Web-Symbol, Hausfarbe) und Datenschutz ansehen</td></tr>
+      <tr><td data-l="Rolle">Administrator</td><td data-l="Typisch für">IT, Betreuung des Portals</td><td data-l="Darf">Alles, dazu Mitglieder einladen und verwalten, E-Mail-Versand, Sicherungen, Anmeldeschutz und Protokoll</td></tr>
+    </tbody>
+  </table>
+  <div class="hinweis"><b>Zwei Teile, zwei Adressen</b>Das <a href="#formular">Formular für die Beschäftigten</a> ist ohne Anmeldung erreichbar. Der interne Bereich für den Betriebsrat hat eine eigene Adresse und braucht ein Konto. Konten legt ein Administrator an – siehe <a href="#mitglieder">Mitglieder einladen</a>.</div>
+</section>
+
+<section id="anmelden">
+  <div class="teil"><h2>Anmelden</h2></div>
+  <div class="zeile">
+    <div class="text">
+      <ol class="schritte">
+        <li><b>E-Mail-Adresse und Passwort eingeben</b>und „Anmelden“ klicken.</li>
+        <li><b>Sie landen in der Übersicht</b>mit den offenen Beschwerden.</li>
+      </ol>
+      <div class="hinweis"><b>Automatische Abmeldung</b>Nach <span class="wert-sitzung">30</span> Minuten ohne Klick werden Sie aus Sicherheitsgründen abgemeldet und landen wieder hier.</div>
+      <div class="hinweis warn"><b>Zu viele Fehlversuche?</b>Nach 5 falschen Passwörtern muss man kurz warten, bei weiteren Versuchen etwas länger. Ein Administrator kann die Sperre unter Einstellungen › Anmeldeschutz sofort aufheben.</div>
+      <p><b>Diese Anleitung</b> öffnen Sie jederzeit im internen Bereich über „Hilfe“ in der Seitenleiste (auf dem Handy in der Leiste unten).</p>
+    </div>
+    <figure class="bild"><a href="medien/anmelden.jpg"><img src="medien/anmelden.jpg" alt="Anmeldeseite mit Feldern für E-Mail und Passwort und dem Link Passwort vergessen" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+
+  <h3 id="passwort-vergessen">Passwort vergessen</h3>
+  <div class="zeile umgekehrt">
+    <div class="text">
+      <ol class="schritte">
+        <li><b>„Passwort vergessen?“</b>unter dem Anmeldeformular anklicken.</li>
+        <li><b>E-Mail-Adresse eingeben</b>und „Link anfordern“. Die Meldung ist immer dieselbe – auch wenn Sie sich vertippt haben. So kann niemand ausprobieren, welche Konten es gibt.</li>
+        <li><b>Link in der Mail öffnen</b>und ein neues Passwort mit mindestens 10 Zeichen festlegen. Der Link gilt <span class="wert-link">60</span> Minuten und nur einmal.</li>
+      </ol>
+      <div class="hinweis"><b>Keine Mail bekommen?</b>Ein paar Minuten warten und im Spam-Ordner nachsehen. Ist kein Mailserver eingerichtet, kommt keine Mail – dann hilft ein Administrator mit einem Link zum Zurücksetzen.</div>
+    </div>
+    <figure class="bild"><a href="medien/passwort-vergessen.jpg"><img src="medien/passwort-vergessen.jpg" alt="Seite Passwort vergessen mit Feld für die E-Mail-Adresse" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+</section>
+
+<section id="uebersicht">
+  <div class="teil"><h2>Die Übersicht</h2></div>
+  <div class="zeile">
+    <div class="text">
+      <p>Nach der Anmeldung sehen Sie alle offenen Beschwerden. Die Zahl neben „Beschwerden“ in der Seitenleiste nennt, wie viele Sie noch nicht geöffnet haben.</p>
+      <ul class="punkte">
+        <li><b>Fett und „neu“</b> – haben Sie noch nicht geöffnet.</li>
+        <li><b>Zuständig</b> – wer die Beschwerde übernommen hat. „Sie“ steht bei Ihren eigenen.</li>
+        <li><b>Kommentare</b> – wie viele Notizen es schon gibt.</li>
+        <li><b>Gelesen</b> – wie viele Mitglieder sie schon geöffnet haben.</li>
+      </ul>
+      <div class="hinweis"><b>Nur das Datum</b>Beim Eingang steht bewusst nur der Tag, keine Uhrzeit. Die Uhrzeit könnte verraten, wer gerade Pause hatte oder an welchem Rechner saß.</div>
+    </div>
+    <figure class="bild"><a href="medien/uebersicht.jpg"><img src="medien/uebersicht.jpg" alt="Liste der offenen Beschwerden mit Nummer, Betreff, Eingang, Zuständig, Kommentaren und Gelesen" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+</section>
+
+<section id="bearbeiten">
+  <div class="teil"><h2>Eine Beschwerde bearbeiten</h2></div>
+  <div class="zeile">
+    <div class="text">
+      <ol class="schritte">
+        <li><b>Beschwerde öffnen</b>– ein Klick auf die Zeile. Betreff und Text sind nur hier im internen Bereich lesbar.</li>
+        <li><b>Übernehmen</b>– zeigt den anderen, dass Sie sich kümmern. Mit „Zuständigkeit aufheben“ geben Sie sie wieder ab.</li>
+        <li><b>Kommentar schreiben</b>– was besprochen oder unternommen wurde. Kommentare sieht nur der Betriebsrat, die einreichende Person bekommt keine Antwort.</li>
+        <li><b>Abschließen</b>– wenn die Sache erledigt ist. Die Beschwerde wandert zu „Abgeschlossen“ und lässt sich dort wieder öffnen.</li>
+      </ol>
+      <p>„Als ungelesen markieren“ setzt die Beschwerde für Sie wieder auf „neu“ – praktisch als Erinnerung.</p>
+    </div>
+    <figure class="bild"><a href="medien/beschwerde.jpg"><img src="medien/beschwerde.jpg" alt="Geöffnete Beschwerde mit Text, Kommentaren und den Knöpfen Übernehmen, Abschließen und Als ungelesen markieren" loading="lazy" width="2560" height="1880"></a></figure>
+  </div>
+  <figure class="bild video-gross">
+    <video src="medien/video-bearbeiten.mp4" poster="medien/video-bearbeiten.jpg" controls playsinline preload="none"><track kind="captions" srclang="de" label="Deutsch" src="medien/video-bearbeiten.vtt"></video>
+    <figcaption>Video: Beschwerde öffnen, übernehmen, kommentieren und abschließen.</figcaption>
+  </figure>
+</section>
+
+<section id="suchen">
+  <div class="teil"><h2>Suchen und filtern</h2></div>
+  <div class="zeile umgekehrt">
+    <div class="text">
+      <ul class="punkte">
+        <li><b>Offen / Abgeschlossen</b> – die Reiter oben.</li>
+        <li><b>Ungelesen</b> – was Sie noch nicht geöffnet haben.</li>
+        <li><b>Mir zugewiesen</b> – Ihre eigenen Fälle.</li>
+        <li><b>Ohne Zuständigkeit</b> – um die sich noch niemand kümmert.</li>
+        <li><b>Suche</b> – nach Betreff oder Nummer. Die Nummer steht vorne in der Liste und oben in der Beschwerde.</li>
+      </ul>
+    </div>
+    <figure class="bild"><a href="medien/filter-meine.jpg"><img src="medien/filter-meine.jpg" alt="Übersicht mit aktivem Filter Mir zugewiesen" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+  <div class="paar">
+    <figure class="bild"><a href="medien/abgeschlossen.jpg"><img src="medien/abgeschlossen.jpg" alt="Reiter Abgeschlossen mit erledigten Beschwerden" loading="lazy" width="2560" height="1600"></a><figcaption>Abgeschlossene Beschwerden mit dem Tag des Abschlusses.</figcaption></figure>
+    <figure class="bild">
+      <video src="medien/video-suchen.mp4" poster="medien/video-suchen.jpg" controls playsinline preload="none"><track kind="captions" srclang="de" label="Deutsch" src="medien/video-suchen.vtt"></video>
+      <figcaption>Video: Filter und Suche.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="loeschen">
+  <div class="teil"><h2>Löschen</h2></div>
+  <div class="zeile">
+    <div class="text">
+      <p>Abgeschlossene Beschwerden lassen sich endgültig löschen – mit allen Kommentaren. Das geht nicht rückgängig zu machen.</p>
+      <ol class="schritte">
+        <li><b>Abgeschlossene Beschwerde öffnen</b></li>
+        <li><b>„Endgültig löschen …“ aufklappen</b>, das Häkchen zur Bestätigung setzen und auf „Endgültig löschen“ klicken.</li>
+      </ol>
+      <div class="hinweis"><b>Automatisch gelöscht</b>Abgeschlossene Beschwerden werden nach <span class="wert-aufbewahrung">24</span> Monaten von selbst gelöscht. Die Frist steht unter Einstellungen › Datenschutz.</div>
+    </div>
+    <figure class="bild"><a href="medien/loeschen.jpg"><img src="medien/loeschen.jpg" alt="Aufgeklappter Bereich Endgültig löschen mit Bestätigungshäkchen" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+</section>
+
+<section id="formular">
+  <div class="teil"><h2>Das Formular für die Beschäftigten</h2></div>
+  <p class="einleitung">Über eine eigene Adresse erreichen alle Beschäftigten das Formular – ohne Anmeldung, am PC oder auf dem Handy, auf Deutsch oder Englisch.</p>
+  <div class="zeile">
+    <div class="text">
+      <ol class="schritte">
+        <li><b>Betreff und Beschwerde eintragen</b>Wer eine Antwort möchte, kann freiwillig Kontaktdaten in den Text schreiben.</li>
+        <li><b>Sicherheitsprüfung</b>Der Browser erledigt sie von selbst in ein, zwei Sekunden („Bestätigt“). Ohne JavaScript erscheint stattdessen eine kleine Rechenaufgabe.</li>
+        <li><b>Datenschutzerklärung bestätigen</b>und „Absenden“. Es erscheint „Nachricht wurde erfolgreich versendet“.</li>
+      </ol>
+      <p>Oben rechts wechselt man zwischen <b>Deutsch</b> und <b>English</b>.</p>
+    </div>
+    <figure class="bild"><a href="medien/formular.jpg"><img src="medien/formular.jpg" alt="Beschwerdeformular mit Infokasten, Betreff, Beschwerde, Sicherheitsprüfung und Datenschutz-Häkchen" loading="lazy" width="2560" height="2160"></a></figure>
+  </div>
+  <div class="paar">
+    <figure class="bild">
+      <video src="medien/video-einreichen.mp4" poster="medien/video-einreichen.jpg" controls playsinline preload="none"><track kind="captions" srclang="de" label="Deutsch" src="medien/video-einreichen.vtt"></video>
+      <figcaption>Video: eine Beschwerde einreichen.</figcaption>
+    </figure>
+    <figure class="bild"><a href="medien/formular-danke.jpg"><img src="medien/formular-danke.jpg" alt="Bestätigung Nachricht wurde erfolgreich versendet" loading="lazy" width="2560" height="1600"></a><figcaption>Nach dem Absenden.</figcaption></figure>
+    <figure class="bild"><a href="medien/formular-englisch.jpg"><img src="medien/formular-englisch.jpg" alt="Das Formular auf Englisch" loading="lazy" width="2560" height="1600"></a><figcaption>Das Formular auf Englisch.</figcaption></figure>
+  </div>
+</section>
+
+<section id="anonymitaet">
+  <div class="teil"><h2>So bleibt die Anonymität gewahrt</h2></div>
+  <div class="zeile umgekehrt">
+    <div class="text">
+      <ul class="punkte">
+        <li>Das Formular speichert <b>keine IP-Adressen</b>, keine Browserdaten und vom Eingang <b>nur das Datum</b>, keine Uhrzeit.</li>
+        <li>Betreff, Beschwerde und Kommentare liegen nur <b>verschlüsselt</b> in der Datenbank. Lesen kann sie nur der interne Bereich.</li>
+        <li>Mails an den Betriebsrat enthalten <b>nie Inhalte</b> und gehen gesammelt zu festen Uhrzeiten raus – so verrät auch die Uhrzeit der Mail nichts.</li>
+        <li>Das Formular lädt <b>nichts von anderen Anbietern</b>: keine Schriften, keine Statistik, kein Captcha-Dienst.</li>
+      </ul>
+      <p>Das erklärt auch die Seite „Was bedeutet anonym?“ unten im Formular.</p>
+      <div class="hinweis warn"><b>Was im Text steht, kann verraten</b>Namen, Abteilung oder Schicht in der Beschwerde selbst können Rückschlüsse erlauben. Bitte bei der Bearbeitung entsprechend vorsichtig sein und Inhalte nicht weiterleiten oder ausgedruckt liegen lassen.</div>
+    </div>
+    <figure class="bild"><a href="medien/anonymitaet.jpg"><img src="medien/anonymitaet.jpg" alt="Seite Was ist Anonymität im Internet mit Erklärung" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+</section>
+
+<section id="benachrichtigung">
+  <div class="teil"><h2>Benachrichtigung per Mail</h2></div>
+  <div class="zeile">
+    <div class="text">
+      <p>Bei neuen Beschwerden bekommen alle Mitglieder mit eingeschaltetem „Mail bei neuen Beschwerden“ eine kurze Nachricht mit Link zum Portal – gesammelt zu festen Uhrzeiten (<span class="wert-zeiten">08:00, 12:00 und 16:00 Uhr</span>).</p>
+      <p>Die Mail nennt weder Betreff noch Text. Lesen kann man die Beschwerde nur nach der Anmeldung.</p>
+      <p>Ein- und ausschalten unter <a href="#konto">Mein Konto</a>.</p>
+    </div>
+    <figure class="bild"><a href="medien/benachrichtigung.jpg"><img src="medien/benachrichtigung.jpg" alt="Mail Neue Beschwerde eingegangen mit Knopf Beschwerden ansehen" loading="lazy" width="1520" height="1400"></a></figure>
+  </div>
+</section>
+
+<section id="einstellungen">
+  <div class="teil"><h2>Einstellungen</h2></div>
+  <div class="zeile">
+    <div class="text">
+      <p>Alle Verwaltungspunkte liegen als Kacheln unter „Einstellungen“, jede mit dem aktuellen Stand. Welche Kacheln Sie sehen, hängt von Ihrer <a href="#rollen">Rolle</a> ab. Eine orange Kachel braucht Aufmerksamkeit – zum Beispiel, wenn noch kein Mailserver eingerichtet ist.</p>
+      <p>Jede Kachel öffnet eine eigene Seite, oben führt „← Einstellungen“ zurück.</p>
+    </div>
+    <figure class="bild"><a href="medien/einstellungen.jpg"><img src="medien/einstellungen.jpg" alt="Einstellungen mit Kacheln für Mitglieder, Anmeldeschutz, Protokoll, E-Mail-Versand, Sicherungen, Erscheinungsbild und Datenschutz" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+  <figure class="bild video-gross">
+    <video src="medien/video-einstellungen.mp4" poster="medien/video-einstellungen.jpg" controls playsinline preload="none"><track kind="captions" srclang="de" label="Deutsch" src="medien/video-einstellungen.vtt"></video>
+    <figcaption>Video: Kacheln, Erscheinungsbild und Sicherungen.</figcaption>
+  </figure>
+
+  <h3 id="mitglieder">Mitglieder einladen <span class="marke">Administrator</span></h3>
+  <div class="zeile umgekehrt">
+    <div class="text">
+      <ol class="schritte">
+        <li><b>Einstellungen › Mitglieder &amp; Rollen</b>und „Mitglied einladen“.</li>
+        <li><b>Vorname, Nachname, E-Mail-Adresse und Rolle</b>eintragen, dann „Anlegen und einladen“.</li>
+        <li><b>Das neue Mitglied bekommt eine Mail</b>mit einem Link und legt damit sein eigenes Passwort fest. Der Link gilt 7 Tage und nur einmal.</li>
+      </ol>
+      <div class="hinweis"><b>Ohne Mailserver</b>Konnte die Mail nicht verschickt werden, erscheint der Link direkt auf der Seite. Dann bitte persönlich und vertraulich weitergeben.</div>
+      <p>In der Liste öffnet ein Klick auf einen Namen das Konto: Rolle ändern, Benachrichtigung ein- oder ausschalten, Konto deaktivieren, „Einladung erneut senden“ oder – bei vergessenem Passwort – „Link zum Zurücksetzen senden“. Mindestens ein aktiver Administrator bleibt immer.</p>
+    </div>
+    <figure class="bild"><a href="medien/mitglieder.jpg"><img src="medien/mitglieder.jpg" alt="Liste der Mitglieder mit Rolle, Zustand, Mail bei Eingang und letzter Anmeldung" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+  <div class="paar">
+    <figure class="bild"><a href="medien/mitglied-neu.jpg"><img src="medien/mitglied-neu.jpg" alt="Formular Mitglied einladen" loading="lazy" width="2560" height="1600"></a><figcaption>Mitglied einladen.</figcaption></figure>
+    <figure class="bild"><a href="medien/einladung-link.jpg"><img src="medien/einladung-link.jpg" alt="Konto mit Einladungslink zum Weitergeben" loading="lazy" width="2560" height="1600"></a><figcaption>Ohne Mailserver: der Link zum Weitergeben.</figcaption></figure>
+    <figure class="bild">
+      <video src="medien/video-mitglied-einladen.mp4" poster="medien/video-mitglied-einladen.jpg" controls playsinline preload="none"><track kind="captions" srclang="de" label="Deutsch" src="medien/video-mitglied-einladen.vtt"></video>
+      <figcaption>Video: ein Mitglied einladen.</figcaption>
+    </figure>
+  </div>
+
+  <h3 id="mail">E-Mail-Versand <span class="marke">Administrator</span></h3>
+  <div class="zeile">
+    <div class="text">
+      <p>Über den Mailserver laufen Benachrichtigungen, Einladungen und „Passwort vergessen“. Die Angaben gibt die IT: Mailserver, Port, Verschlüsselung, Absender und – falls nötig – Benutzername und Passwort.</p>
+      <ol class="schritte">
+        <li><b>Angaben eintragen</b>und „Speichern“.</li>
+        <li><b>„Testmail senden“</b>– die Mail kommt an Ihre eigene Adresse.</li>
+      </ol>
+      <p>Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt. Ist der Mailserver auf dem Server fest eingestellt, steht das hier und die Felder sind gesperrt.</p>
+    </div>
+    <figure class="bild"><a href="medien/mail.jpg"><img src="medien/mail.jpg" alt="Einstellungen E-Mail-Versand mit Mailserver, Port, Verschlüsselung und Absender" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+
+  <h3 id="sicherungen">Sicherungen <span class="marke">Administrator</span></h3>
+  <div class="zeile umgekehrt">
+    <div class="text">
+      <p>Die Datenbank wird jeden Tag zur eingestellten Uhrzeit gesichert, zusätzlich vor jedem Update.</p>
+      <ul class="punkte">
+        <li><b>Zeitplan</b> – Uhrzeit und wie viele tägliche Sicherungen aufgehoben werden (mindestens 3).</li>
+        <li><b>Jetzt sichern</b> – legt sofort eine Sicherung an, zum Beispiel vor einer größeren Änderung. Sie erscheint nach einigen Sekunden in der Liste.</li>
+        <li><b>Verschlüsselung</b> – ist ein Schlüssel hinterlegt, sind die Sicherungen vollständig verschlüsselt („verschlüsselt“ in der Liste).</li>
+      </ul>
+      <div class="hinweis"><b>Zurückspielen nur auf dem Server</b>Aus Sicherheitsgründen lässt sich eine Sicherung nicht in der Oberfläche zurückspielen oder löschen. Das erledigt die IT auf dem Server mit <code>./deploy.sh restore</code>.</div>
+    </div>
+    <figure class="bild"><a href="medien/sicherungen.jpg"><img src="medien/sicherungen.jpg" alt="Seite Sicherungen mit Zeitplan, Verschlüsselung und Liste der vorhandenen Sicherungen" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+
+  <h3 id="erscheinungsbild">Erscheinungsbild <span class="marke">Einstellungen</span></h3>
+  <div class="zeile">
+    <div class="text">
+      <ul class="punkte">
+        <li><b>Logo</b> – erscheint in der Seitenleiste, bei der Anmeldung und im Kopf des Formulars, immer auf der Akzentfarbe. Am besten eine helle Fassung mit transparentem Hintergrund.</li>
+        <li><b>Web-Symbol</b> – das kleine Bild im Browser-Tab und bei Lesezeichen, am besten quadratisch.</li>
+        <li><b>Akzentfarbe</b> – Seitenleiste, Knöpfe und Kopf des Formulars, zum Beispiel die Hausfarbe.</li>
+      </ul>
+      <p>Bilder als PNG, JPG oder WebP bis 2 MB. Änderungen gelten sofort, auch im Formular. Nach einem Wechsel zeigt der Browser manchmal noch kurz das alte Bild – dann die Seite neu laden.</p>
+    </div>
+    <figure class="bild"><a href="medien/erscheinungsbild.jpg"><img src="medien/erscheinungsbild.jpg" alt="Erscheinungsbild mit Logo, Web-Symbol und Akzentfarbe" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+
+  <h3 id="datenschutz">Datenschutz, Anmeldeschutz und Protokoll</h3>
+  <div class="paar">
+    <figure class="bild"><a href="medien/datenschutz.jpg"><img src="medien/datenschutz.jpg" alt="Seite Datenschutz mit Fristen und Schutz der Anonymität" loading="lazy" width="2560" height="1600"></a><figcaption><b>Datenschutz:</b> wie lange Beschwerden und Protokoll aufgehoben werden und wie das Portal die Anonymität schützt. Die Fristen stellt die IT auf dem Server ein.</figcaption></figure>
+    <figure class="bild"><a href="medien/protokoll.jpg"><img src="medien/protokoll.jpg" alt="Protokoll mit Zeit, Mitglied und Aktion sowie Zustand der Dienste" loading="lazy" width="2560" height="1600"></a><figcaption><b>Protokoll &amp; Zustand</b> (Administrator): wer wann was getan hat – ohne Inhalte – und ob alle Dienste laufen. <b>Anmeldeschutz</b> zeigt gesperrte Anmeldungen und hebt sie auf.</figcaption></figure>
+  </div>
+</section>
+
+<section id="konto">
+  <div class="teil"><h2>Mein Konto</h2></div>
+  <div class="zeile">
+    <div class="text">
+      <p>Ein Klick auf Ihren Namen unten links (auf dem Handy: auf Ihre Initialen oben rechts) öffnet „Mein Konto“.</p>
+      <ol class="schritte">
+        <li><b>Benachrichtigung</b>– „Mail bei neuen Beschwerden“ ein- oder ausschalten und speichern.</li>
+        <li><b>Passwort ändern</b>– bisheriges Passwort und zweimal das neue, mindestens 10 Zeichen.</li>
+      </ol>
+      <p>Name und E-Mail-Adresse ändert ein Administrator.</p>
+    </div>
+    <figure class="bild"><a href="medien/konto.jpg"><img src="medien/konto.jpg" alt="Mein Konto mit Benachrichtigung und Passwort ändern" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+  <h3 id="dunkel">Hell oder dunkel</h3>
+  <div class="zeile umgekehrt">
+    <div class="text">
+      <p>Das Portal folgt der Einstellung Ihres Geräts: Ist Windows, macOS oder das Handy auf „dunkel“ gestellt, erscheint auch das Portal dunkel – angenehm am Abend.</p>
+    </div>
+    <figure class="bild"><a href="medien/dunkel.jpg"><img src="medien/dunkel.jpg" alt="Die Übersicht im dunklen Design" loading="lazy" width="2560" height="1600"></a></figure>
+  </div>
+</section>
+
+<section id="handy">
+  <div class="teil"><h2>Auf Handy und Tablet</h2></div>
+  <p class="einleitung">Alles funktioniert auch auf kleinen Bildschirmen. Die Menüpunkte wandern in eine Leiste am unteren Rand, Listen werden zu Karten.</p>
+  <div class="handys">
+    <figure class="bild"><a href="medien/handy-uebersicht.jpg"><img src="medien/handy-uebersicht.jpg" alt="Übersicht auf dem Handy" loading="lazy"></a><figcaption>Übersicht</figcaption></figure>
+    <figure class="bild"><a href="medien/handy-beschwerde.jpg"><img src="medien/handy-beschwerde.jpg" alt="Beschwerde auf dem Handy" loading="lazy"></a><figcaption>Beschwerde</figcaption></figure>
+    <figure class="bild"><a href="medien/handy-einstellungen.jpg"><img src="medien/handy-einstellungen.jpg" alt="Einstellungen auf dem Handy" loading="lazy"></a><figcaption>Einstellungen</figcaption></figure>
+    <figure class="bild"><a href="medien/handy-formular.jpg"><img src="medien/handy-formular.jpg" alt="Formular auf dem Handy" loading="lazy"></a><figcaption>Formular</figcaption></figure>
+  </div>
+</section>
+
+<section id="fragen">
+  <div class="teil"><h2>Häufige Fragen</h2></div>
+  <details class="frage"><summary>Kann ich herausfinden, wer eine Beschwerde geschrieben hat?</summary><div>Nein. Das Portal speichert keine IP-Adresse, keine Uhrzeit und keine Browserdaten. Nur wer selbst Kontaktdaten in den Text schreibt, ist erkennbar.</div></details>
+  <details class="frage"><summary>Wie antworte ich der Person, die sich beschwert hat?</summary><div>Gar nicht – das Formular ist anonym. Hat die Person Kontaktdaten angegeben, nehmen Sie auf dem üblichen Weg Kontakt auf. Kommentare im Portal sieht nur der Betriebsrat.</div></details>
+  <details class="frage"><summary>Zwei von uns haben dieselbe Beschwerde übernommen.</summary><div>Zuständig ist immer nur eine Person – wer zuletzt „Übernehmen“ geklickt hat. Bei Bedarf kurz absprechen und gegebenenfalls „Zuständigkeit aufheben“.</div></details>
+  <details class="frage"><summary>Ich habe eine Beschwerde zu früh abgeschlossen.</summary><div>Unter „Abgeschlossen“ öffnen und „Wieder öffnen“ klicken. Sie steht dann wieder unter „Offen“.</div></details>
+  <details class="frage"><summary>Warum kommt die Mail zu einer neuen Beschwerde erst Stunden später?</summary><div>Absicht: Benachrichtigungen werden gesammelt und nur zu festen Uhrzeiten verschickt, damit die Uhrzeit der Mail nicht verrät, wann jemand die Beschwerde abgeschickt hat.</div></details>
+  <details class="frage"><summary>Ich wurde plötzlich abgemeldet.</summary><div>Nach <span class="wert-sitzung">30</span> Minuten ohne Klick meldet das Portal aus Sicherheitsgründen ab. Einfach wieder anmelden.</div></details>
+  <details class="frage"><summary>Ich habe mein Passwort vergessen.</summary><div>Auf der Anmeldeseite „Passwort vergessen?“ – siehe <a href="#passwort-vergessen">Passwort vergessen</a>. Kommt keine Mail, öffnet ein Administrator Ihr Konto unter Einstellungen › Mitglieder und klickt „Link zum Zurücksetzen senden“. Kann der Link nicht verschickt werden, erscheint er dort zum Weitergeben.</div></details>
+  <details class="frage"><summary>Der Link meldet „ungültig, abgelaufen oder wurde schon benutzt“.</summary><div>Er wurde schon benutzt, ist abgelaufen oder wurde durch einen neueren ersetzt. Einen neuen anfordern und nur den neuesten Link benutzen.</div></details>
+  <details class="frage"><summary>Ein Mitglied verlässt den Betriebsrat.</summary><div>Ein Administrator öffnet das Konto unter Einstellungen › Mitglieder, nimmt das Häkchen bei „Konto aktiv“ heraus und speichert. Die Kommentare bleiben erhalten.</div></details>
+  <p class="fuss">Alle Namen und Beschwerden in den Bildern und Videos sind frei erfunden. Bilder und Videos werden mit <code>tests/anleitung.js</code> aus einer Testinstanz erzeugt. Sprecherstimme: „Thorsten“ von Thorsten Müller (Thorsten-Voice, CC0), erzeugt mit Piper. Diese Anleitung mit allen Bildern und Videos steht unter <a href="https://creativecommons.org/licenses/by/4.0/deed.de" rel="noopener">CC BY 4.0</a> (Beschwerdeportal-Projekt).</p>
+</section>
+
+</main>
+
+</body>
+</html>
