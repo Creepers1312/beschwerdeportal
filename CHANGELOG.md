@@ -1,0 +1,33 @@
+# Changelog
+
+Alle nennenswerten Änderungen am Beschwerdeportal. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
+Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
+
+## [Unveröffentlicht]
+
+## [1.0.0] – 2026-12-21
+
+Neuaufbau des alten Beschwerdeportals (zwei Apache-VirtualHosts) als Docker-Umgebung.
+
+### Neu
+- Getrennte Container für das öffentliche Formular (`extern`) und den Bereich des Betriebsrats (`intern`),
+  dazu Hintergrunddienst (`worker`), Datenbank und Einrichtungsdienst (`migrate`).
+- Betreff, Beschwerde und Kommentare werden verschlüsselt gespeichert; lesen kann sie nur der interne Bereich.
+- Eigene Datenbankrollen: das Formular darf nur einreichen, nichts lesen.
+- Formular zweisprachig (Deutsch/Englisch), neues Sicherheitsbild, eingegebener Text bleibt bei Fehlern erhalten.
+- Kein Zugriffsprotokoll, keine IP-Adressen, nur Eingangsdatum ohne Uhrzeit.
+- „Neu“-Markierung je Mitglied, „gelesen von“, Zuständigkeit übernehmen, mehrere Kommentare mit Name und Zeit.
+- Mitglieder per Einladungslink anlegen (Passwort legt jedes Mitglied selbst fest), deaktivieren, Rechte.
+- Protokoll und Zustandsübersicht für Administratoren.
+- Mail an die Mitglieder bei neuen Beschwerden (ohne Inhalt).
+- Automatisches Löschen abgeschlossener Beschwerden nach `AUFBEWAHRUNG_MONATE`.
+- `deploy.sh`: Installation, Update mit Sicherung, Konfiguration, Admin, Mail-Test, Sicherung/Wiederherstellung
+  (optional mit age verschlüsselt), Checkmk, Übernahme aus dem alten Portal.
+
+### Geändert (gegenüber dem alten Portal)
+- „Passwort vergessen“ nutzt zufällige Einmal-Links statt des Passwort-Hashes in der Adresse.
+- „Endgültig löschen“ löscht wirklich (früher nur ausgeblendet).
+- Anmeldebremse, CSRF-Schutz, automatische Abmeldung, strenge Sicherheits-Header.
+
+[Unveröffentlicht]: https://github.com/Creepers1312/beschwerdeportal/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Creepers1312/beschwerdeportal/releases/tag/v1.0.0

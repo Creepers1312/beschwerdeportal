@@ -1,0 +1,117 @@
+/* Beschwerdeportal – interner Bereich */
+:root {
+    --blau: #1f5fa8; --blau-dunkel: #174a84; --gruen: #1e7d46; --rot: #b42318; --gelb: #b54708;
+    --text: #1d2433; --leise: #5f6b7a; --linie: #dde2ea; --flaeche: #f3f5f8; --karte: #fff;
+    --radius: 10px; --schatten: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+    color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+    :root { --text: #e6e9ef; --leise: #9aa4b2; --linie: #333a46; --flaeche: #15181e; --karte: #1e222a; --blau: #4a8bd6; --blau-dunkel: #6aa2e0; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); background: var(--flaeche); }
+a { color: var(--blau); }
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+h2 { font-size: 1.1rem; margin: 0 0 .75rem; }
+.leise { color: var(--leise); }
+.klein { font-size: .875rem; }
+.rechts { text-align: right; }
+.nowrap { white-space: nowrap; }
+.inline { display: inline; margin: 0; }
+
+.kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .6rem 1.5rem; background: var(--karte); border-bottom: 1px solid var(--linie); }
+.marke { display: flex; align-items: center; gap: .6rem; font-weight: 700; color: var(--text); text-decoration: none; font-size: 1.05rem; }
+.marke img { height: 32px; }
+.kopf nav { display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; }
+.kopf nav a, .kopf nav .link { padding: .4rem .7rem; border-radius: 6px; color: var(--text); text-decoration: none; }
+.kopf nav a:hover, .kopf nav .link:hover { background: var(--flaeche); }
+.kopf nav a[aria-current] { background: var(--flaeche); font-weight: 600; }
+button.link { background: none; border: 0; font: inherit; cursor: pointer; }
+
+.inhalt { max-width: 1200px; margin: 1.5rem auto; padding: 0 1.5rem; }
+.karte-mitte { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; }
+.karte { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); box-shadow: var(--schatten); padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+.karte.schmal { width: 100%; max-width: 420px; }
+.karte.mittel { max-width: 640px; }
+.karte .logo { max-width: 180px; max-height: 70px; display: block; margin: 0 auto 1rem; }
+.karte-mitte .meldung { width: 100%; max-width: 420px; }
+.unten { margin: 1rem 0 0; text-align: center; }
+
+label { display: block; font-weight: 600; margin: .9rem 0 .3rem; }
+label.haken { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; }
+label.haken input { margin-top: .3rem; }
+input[type=text], input[type=email], input[type=password], input:not([type]), textarea {
+    width: 100%; padding: .6rem .7rem; border: 1px solid var(--linie); border-radius: 6px; font: inherit; color: var(--text); background: var(--karte);
+}
+input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--blau) 45%, transparent); outline-offset: 1px; }
+textarea { resize: vertical; }
+.zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+
+.knopf { display: inline-block; margin-top: 1rem; padding: .6rem 1.1rem; border: 1px solid transparent; border-radius: 6px; background: var(--blau); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+.knopf:hover { background: var(--blau-dunkel); }
+.knopf.voll { width: 100%; }
+.knopf.zweit { background: transparent; color: var(--blau); border-color: var(--linie); }
+.knopf.zweit:hover { background: var(--flaeche); }
+.knopf.gruen { background: var(--gruen); }
+.knopf.rot { background: var(--rot); }
+.knopfreihe { display: flex; gap: .5rem; flex-wrap: wrap; }
+.knopfreihe form { margin: 0; }
+.abstand { margin-top: .5rem; }
+
+.meldung { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid; }
+.meldung.ok { background: color-mix(in srgb, var(--gruen) 10%, var(--karte)); border-color: color-mix(in srgb, var(--gruen) 40%, transparent); }
+.meldung.fehler { background: color-mix(in srgb, var(--rot) 10%, var(--karte)); border-color: color-mix(in srgb, var(--rot) 40%, transparent); }
+.meldung.warn { background: color-mix(in srgb, var(--gelb) 10%, var(--karte)); border-color: color-mix(in srgb, var(--gelb) 40%, transparent); }
+.link-feld { margin-top: .5rem; font-family: ui-monospace, monospace; font-size: .85rem; }
+
+.titelzeile { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.titelzeile h1 { margin: 0; }
+.titelzeile .knopf { margin: 0; }
+.reiter { display: flex; gap: .25rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; padding: .2rem; }
+.reiter a { padding: .4rem .9rem; border-radius: 6px; text-decoration: none; color: var(--text); }
+.reiter a[aria-selected] { background: var(--blau); color: #fff; }
+.reiter a[aria-selected] .zahl { background: rgba(255, 255, 255, .25); color: #fff; }
+.zahl { display: inline-block; min-width: 1.4em; padding: 0 .4em; border-radius: 99px; background: var(--rot); color: #fff; font-size: .75rem; font-weight: 700; text-align: center; line-height: 1.5; }
+.zahl.grau { background: var(--linie); color: var(--text); }
+
+.tabelle-rahmen { overflow-x: auto; background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); box-shadow: var(--schatten); }
+.tabelle { width: 100%; border-collapse: collapse; }
+.tabelle th, .tabelle td { padding: .65rem .9rem; border-bottom: 1px solid var(--linie); text-align: left; vertical-align: top; }
+.tabelle th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--leise); font-weight: 600; }
+.tabelle tbody tr:last-child td { border-bottom: 0; }
+.tabelle tbody tr:hover { background: color-mix(in srgb, var(--blau) 4%, transparent); }
+.tabelle tr.ungelesen .betreff a { font-weight: 700; }
+.tabelle tr.inaktiv { opacity: .55; }
+.tabelle th.rechts, .tabelle td.rechts { text-align: right; }
+.betreff a { text-decoration: none; }
+.betreff a:hover { text-decoration: underline; }
+.marke-neu { margin-left: .4rem; font-size: .7rem; font-weight: 700; text-transform: uppercase; color: #fff; background: var(--blau); border-radius: 4px; padding: .05rem .35rem; }
+.leer { padding: 3rem 1rem; text-align: center; color: var(--leise); background: var(--karte); border: 1px dashed var(--linie); border-radius: var(--radius); }
+
+.zurueck { margin: 0 0 1rem; }
+.zurueck a { text-decoration: none; }
+.spalten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 1.25rem; align-items: start; }
+.spalten.gleich { grid-template-columns: 1fr 1fr; }
+.kopfzeile { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-bottom: .75rem; font-size: .875rem; }
+.status { font-weight: 700; font-size: .75rem; text-transform: uppercase; padding: .15rem .5rem; border-radius: 4px; }
+.status.offen { background: color-mix(in srgb, var(--gelb) 15%, transparent); color: var(--gelb); }
+.status.abgeschlossen { background: color-mix(in srgb, var(--gruen) 15%, transparent); color: var(--gruen); }
+.betreff-gross { font-size: 1.35rem; overflow-wrap: anywhere; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.liste-klein { list-style: none; padding: 0; margin: 0; }
+.liste-klein li { padding: .3rem 0; border-bottom: 1px solid var(--linie); }
+.liste-klein li:last-child { border-bottom: 0; }
+.kommentar { border-left: 3px solid var(--linie); padding: .4rem 0 .4rem .9rem; margin: .9rem 0; }
+.kommentar-neu { margin-top: 1rem; }
+details.gefahr { margin-top: 1rem; border-top: 1px solid var(--linie); padding-top: .75rem; }
+details.gefahr summary { cursor: pointer; color: var(--rot); }
+
+@media (max-width: 800px) {
+    .spalten, .spalten.gleich, .zwei { grid-template-columns: 1fr; }
+    .inhalt { padding: 0 .9rem; }
+    .kopf { padding: .6rem .9rem; }
+}
+@media print {
+    .kopf, .knopf, form, details { display: none !important; }
+    body { background: #fff; }
+}

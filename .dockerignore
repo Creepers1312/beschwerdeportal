@@ -1,0 +1,9 @@
+.git
+.env
+intern/vendor
+backups
+import
+inhalte
+tests
+docs
+*.md

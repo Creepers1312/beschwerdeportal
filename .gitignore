@@ -1,0 +1,7 @@
+.env
+intern/vendor/
+backups/
+import/
+inhalte/*
+!inhalte/LIESMICH.md
+*.log
