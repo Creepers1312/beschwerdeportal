@@ -154,16 +154,21 @@ function oeffentlicher_schluessel(): string
 }
 
 /** Verschlüsselt einreichen. true = gespeichert, false = Stundenlimit erreicht. */
-function einreichen(string $betreff, string $beschwerde): bool
+function db(): PDO
 {
-    $k = oeffentlicher_schluessel();
-    $pdo = new PDO(
+    static $pdo = null;
+    return $pdo ??= new PDO(
         sprintf('pgsql:host=%s;port=%s;dbname=%s', env('DB_HOST', 'db'), env('DB_PORT', '5432'), env('DB_NAME', 'beschwerdeportal')),
         env('DB_USER'),
         env('DB_PASSWORD'),
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
     );
-    $st = $pdo->prepare('SELECT beschwerde_einreichen(?, ?)');
+}
+
+function einreichen(string $betreff, string $beschwerde): bool
+{
+    $k = oeffentlicher_schluessel();
+    $st = db()->prepare('SELECT beschwerde_einreichen(?, ?)');
     $st->bindValue(1, sodium_crypto_box_seal($betreff, $k), PDO::PARAM_LOB);
     $st->bindValue(2, sodium_crypto_box_seal($beschwerde, $k), PDO::PARAM_LOB);
     $st->execute();
@@ -192,9 +197,42 @@ function icon(string $name, string $klasse = 'i'): string
         . (ICONS[$name] ?? '') . '</svg>';
 }
 
-/** Akzentfarbe aus AKZENT_FARBE (#rrggbb) oder null. */
+/**
+ * Akzentfarbe und Logo aus den Einstellungen des internen Bereichs. Die Rolle extern liest dafür keine
+ * Tabelle, sondern ruft nur die Funktion erscheinungsbild() auf. Ohne Datenbank: Werte aus der .env.
+ *
+ * @return array{farbe: ?string, logo_version: ?int}
+ */
+function erscheinungsbild(): array
+{
+    static $e = null;
+    if ($e === null) {
+        $e = ['farbe' => null, 'logo_version' => null];
+        try {
+            $z = db()->query('SELECT farbe, logo_version FROM erscheinungsbild()')->fetch(PDO::FETCH_ASSOC) ?: [];
+            $e = ['farbe' => $z['farbe'] ?? null, 'logo_version' => isset($z['logo_version']) ? (int) $z['logo_version'] : null];
+        } catch (Throwable $ex) {
+            error_log('Beschwerdeportal extern: Erscheinungsbild nicht lesbar: ' . $ex->getMessage());
+        }
+    }
+    return $e;
+}
+
+/** Akzentfarbe (#rrggbb) oder null (Standard im CSS). */
 function akzent(): ?string
 {
-    $f = trim((string) env('AKZENT_FARBE', ''));
-    return preg_match('/^#[0-9a-fA-F]{6}$/', $f) ? strtolower($f) : null;
+    foreach ([erscheinungsbild()['farbe'], env('AKZENT_FARBE')] as $f) {
+        $f = trim((string) $f);
+        if (preg_match('/^#[0-9a-fA-F]{6}$/', $f)) {
+            return strtolower($f);
+        }
+    }
+    return null;
+}
+
+/** Adresse des Logos oder null. */
+function logo_url(): ?string
+{
+    $v = erscheinungsbild()['logo_version'];
+    return $v ? '/logo.png?v=' . $v : (inhalt_datei('logo.png') ? '/logo.png' : null);
 }

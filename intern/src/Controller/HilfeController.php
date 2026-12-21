@@ -27,13 +27,16 @@ final class HilfeController
     /** Logo aus ./inhalte/logo.png (ohne Anmeldung, für die Anmeldeseite). */
     public function logo(): void
     {
-        $f = inhalt_datei('logo.png') ?? throw HttpException::nichtGefunden('Logo');
+        $daten = \App\Logo::daten();
+        $datei = $daten === null ? (inhalt_datei('logo.png') ?? throw HttpException::nichtGefunden('Logo')) : null;
         header('Content-Type: image/png');
-        header('Cache-Control: public, max-age=3600');
-        readfile($f);
+        header('X-Content-Type-Options: nosniff');
+        // Mit Versionsnummer in der Adresse lange zwischenspeichern, sonst kurz
+        header('Cache-Control: public, max-age=' . (isset($_GET['v']) ? 31536000 : 300));
+        $datei ? readfile($datei) : print($daten);
     }
 
-    /** Akzentfarbe aus der .env (AKZENT_FARBE) als kleines Stylesheet – Inline-Styles verbietet die CSP. */
+    /** Akzentfarbe (Einstellungen oder AKZENT_FARBE) als kleines Stylesheet – Inline-Styles verbietet die CSP. */
     public function farbe(): void
     {
         header('Content-Type: text/css; charset=utf-8');

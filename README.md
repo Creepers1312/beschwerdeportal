@@ -46,7 +46,7 @@ Schlüssel. Heute: getrennte Container mit jeweils nur den Rechten, die sie brau
 │ extern  (Formular)              │          │ intern  (Betriebsrat)       worker        │
 │ • nur öffentlicher Schlüssel    │          │ • privater Schlüssel        • Mails       │
 │ • kein Zugriffsprotokoll        │          │ • Anmeldung, CSRF, Bremse   • Löschfrist  │
-│ • DB: nur beschwerde_einreichen │          │ • DB: lesen/schreiben, kein Schema        │
+│ • DB: nur einreichen, Logo/Farbe│          │ • DB: lesen/schreiben, kein Schema        │
 └──────────────┬──────────────────┘          └──────────────┬───────────────────────────┘
                │ Netz db-extern (intern)                    │ Netz db-intern (intern)
                └──────────────────────┬─────────────────────┘
@@ -58,10 +58,10 @@ Schlüssel. Heute: getrennte Container mit jeweils nur den Rechten, die sie brau
 | Maßnahme | Wirkung |
 |---|---|
 | **Ende-zu-Ende-Verschlüsselung der Inhalte** (libsodium „sealed box“, X25519) | Betreff, Beschwerde und Kommentare stehen nur verschlüsselt in der Datenbank und in den Sicherungen. Der externe Teil kann nur verschlüsseln – selbst wenn er übernommen wird, kann er keine einzige Beschwerde lesen. |
-| **Getrennte Datenbankrollen** | `…_extern` darf ausschließlich die Funktion `beschwerde_einreichen()` aufrufen (kein SELECT, kein INSERT auf Tabellen). `…_intern` darf lesen/schreiben, aber das Schema nicht ändern. Migrationen laufen als Eigentümer im kurzlebigen Dienst `migrate`. |
+| **Getrennte Datenbankrollen** | `…_extern` darf ausschließlich die Funktionen `beschwerde_einreichen()`, `erscheinungsbild()` und `logo_lesen()` aufrufen (kein SELECT, kein INSERT auf Tabellen) – also einreichen und Logo/Farbe für die Anzeige holen, sonst nichts. `…_intern` darf lesen/schreiben, aber das Schema nicht ändern. Migrationen laufen als Eigentümer im kurzlebigen Dienst `migrate`. |
 | **Getrennte Netze** | `extern` erreicht nur die Datenbank – nicht `intern`, nicht `worker`, nicht das Internet über die DB-Netze. Die DB-Netze sind `internal`. |
 | **Anonymität** | Kein Access-Log im externen Apache, Fehlerprotokoll ohne Client-IP, nur Eingangsdatum ohne Uhrzeit, kein Referrer, keine externen Schriften/Skripte, Sitzungs-Cookie nur für die Sicherheitsprüfung und nach dem Absenden gelöscht. |
-| **Gehärtete Container** | `read_only`, `cap_drop: ALL`, `no-new-privileges`, Apache als `www-data` auf Port 8080, Speicher-/CPU-Grenzen, Log-Rotation, `disable_functions` für Shell-Aufrufe, keine Datei-Uploads. |
+| **Gehärtete Container** | `read_only`, `cap_drop: ALL`, `no-new-privileges`, Apache als `www-data` auf Port 8080, Speicher-/CPU-Grenzen, Log-Rotation, `disable_functions` für Shell-Aufrufe. Datei-Uploads nur im internen Bereich für das Logo (eine Datei, höchstens 2 MB, wird als PNG neu erzeugt); das Formular nimmt keine Dateien an. |
 | **Anmeldung** | Passwörter mit bcrypt (PHP `password_hash`), Bremse gegen Durchprobieren je IP und Konto, Sitzungen `HttpOnly`/`SameSite=Strict`/`Secure`, automatische Abmeldung nach Leerlauf, sofortige Abmeldung bei Deaktivierung oder Passwortwechsel, CSRF-Schutz bei jedem Formular. |
 | **Passwort vergessen / Einladung** | Zufälliger Einmal-Link (in der DB nur als SHA-256), 60 Minuten bzw. 7 Tage gültig. Das alte Portal schickte den Passwort-Hash im Link mit – das ist vorbei. |
 | **HTTP-Header** | strenge Content-Security-Policy (keine Inline-Skripte), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. |
@@ -95,6 +95,16 @@ alle Passwörter und das Schlüsselpaar, baut die Images, startet alles und zeig
 - was im Reverse Proxy einzutragen ist.
 
 Weitere Mitglieder legt der Administrator danach in der Oberfläche unter **Mitglieder** an.
+
+### Rollen
+
+| Rolle | darf |
+|---|---|
+| Mitglied | Beschwerden lesen, übernehmen, kommentieren, abschließen und löschen |
+| Einstellungen | zusätzlich unter **Einstellungen** Mailserver, Logo und Hausfarbe ändern |
+| Administrator | zusätzlich Mitglieder verwalten und das Protokoll ansehen |
+
+Mindestens ein aktiver Administrator bleibt immer erhalten.
 
 ### Wo liegt was?
 
@@ -139,7 +149,11 @@ Im externen Bereich wird die IP bewusst nie ausgewertet.
 ### Mailserver
 
 `MAIL_HOST`, `MAIL_PORT`, `MAIL_SICHERHEIT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` in der `.env`
-(fragt `deploy.sh` bei der Installation ab). Danach `./deploy.sh` und testen:
+(fragt `deploy.sh` bei der Installation ab) – oder bequemer in der Oberfläche unter **Einstellungen → E-Mail**
+(Rolle „Einstellungen“ oder „Administrator“, mit Knopf für eine Testmail). Sobald dort ein Mailserver gespeichert
+ist, gelten alle Mailwerte aus der Oberfläche und die `.env` wird für Mails nicht mehr gelesen; „Werte aus der .env
+verwenden“ stellt zurück. Das Passwort wird dabei mit `APP_KEY` aus der `.env` verschlüsselt gespeichert.
+Über die `.env`: danach `./deploy.sh` und testen:
 
 ```bash
 ./deploy.sh mail-test it@example.com
@@ -250,8 +264,9 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 | `AUFBEWAHRUNG_MONATE` | 24 | abgeschlossene Beschwerden danach automatisch löschen (0 = nie) |
 | `SITZUNG_MINUTEN` | 30 | Abmeldung nach Leerlauf |
 | `EINREICHUNG_LIMIT_STUNDE` | 30 | Flutbremse für das Formular |
-| `MAIL_*` | – | zentraler Mailserver |
-| `AKZENT_FARBE` | Blau | Hausfarbe für Knöpfe, Markierungen und Logo-Fläche, z. B. `#0e7c66` |
+| `MAIL_*` | – | zentraler Mailserver (die Oberfläche unter „Einstellungen“ hat Vorrang) |
+| `AKZENT_FARBE` | Petrol | Hausfarbe für Seitenleiste, Knöpfe und Kopf des Formulars, z. B. `#0e7c66` (die Oberfläche hat Vorrang) |
+| `APP_KEY` | – | Schlüssel für das SMTP-Passwort aus der Oberfläche; legt `./deploy.sh` an |
 | `DATEN_DIR` | ./daten | Ordner der Datenbank |
 | `BACKUP_DIR` / `BACKUP_KEEP` | ./backups / 14 | Sicherungen |
 
@@ -263,8 +278,9 @@ Optional im Ordner `inhalte/` (nicht in Git, schreibgeschützt eingebunden, ohne
 `logo.png`, `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt) und `anleitung.pdf`
 (Anwenderdokumentation unter „Hilfe“). Logo und Anleitung eines älteren Portals können direkt dorthin kopiert werden.
 
-Die Oberfläche passt sich an: Mit `AKZENT_FARBE=#rrggbb` in der `.env` (danach `./deploy.sh`) erscheinen Knöpfe,
-Markierungen und das Zeichen im Kopf in der Hausfarbe; das Logo ersetzt das Standardzeichen. Hell- und
+Logo und Hausfarbe lassen sich am einfachsten unter **Einstellungen** in der Oberfläche setzen; sie liegen dann in
+der Datenbank (und damit in den Sicherungen) und gelten sofort für Formular und internen Bereich. Ohne Eintrag dort
+gelten `inhalte/logo.png` und `AKZENT_FARBE=#rrggbb` aus der `.env` (danach `./deploy.sh`). Hell- und
 Dunkelmodus folgen der Einstellung des Geräts.
 
 ---

@@ -1,39 +1,31 @@
-<?php $name = $m['vorname'] . ' ' . $m['nachname']; ?>
-<header class="seitenkopf">
-    <div class="person gross">
-        <?= avatar($name, 'gross') ?>
-        <div>
-            <h1><?= e($name) ?></h1>
-            <p class="unterzeile"><?= e($m['email']) ?> · <?= $m['admin'] ? 'Administrator' : 'Mitglied' ?></p>
-        </div>
+<?php use App\Core\Auth; $name = $m['vorname'] . ' ' . $m['nachname']; ?>
+<div class="kopf">
+    <div>
+        <h1>Mein Konto</h1>
+        <p class="leise"><?= e($name) ?> · <?= e($m['email']) ?> · <?= e(Auth::ROLLEN[$m['rolle']] ?? '') ?></p>
     </div>
-</header>
-<div class="raster-zwei">
+</div>
+<div class="raster2">
 <section class="karte">
-    <h2 class="karte-titel"><?= icon('glocke') ?> Benachrichtigung</h2>
-    <form method="post" action="/konto/benachrichtigung" class="formular">
+    <h2>Benachrichtigung</h2>
+    <form method="post" action="/konto/benachrichtigung" class="stapel">
         <?= csrf_field() ?>
-        <label class="schalter-zeile">
-            <span><strong>Mail bei neuen Beschwerden</strong><small>Ohne Inhalte – nur ein Hinweis mit Link zum Portal.</small></span>
-            <input type="checkbox" class="schalter" name="benachrichtigen" value="1"<?= $m['benachrichtigen'] ? ' checked' : '' ?>>
-        </label>
-        <div class="formular-fuss"><button class="knopf zweit"><?= icon('haken') ?> Speichern</button></div>
+        <label class="check"><input type="checkbox" name="benachrichtigen" value="1"<?= $m['benachrichtigen'] ? ' checked' : '' ?>>
+            <span><b>Mail bei neuen Beschwerden</b><small>Ohne Inhalte – nur ein Hinweis mit Link zum Portal.</small></span></label>
+        <div class="fuss"><button class="btn">Speichern</button></div>
     </form>
     <p class="hinweis"><?= icon('info', 'i klein') ?> Name und E-Mail-Adresse ändert die Administration.</p>
 </section>
 <section class="karte">
-    <h2 class="karte-titel"><?= icon('schluessel') ?> Passwort ändern</h2>
-    <form method="post" action="/konto/passwort" class="formular">
+    <h2>Passwort ändern</h2>
+    <form method="post" action="/konto/passwort" class="stapel">
         <?= csrf_field() ?>
         <input type="text" name="username" value="<?= e($m['email']) ?>" autocomplete="username" hidden>
-        <div class="feld"><label for="alt">Bisheriges Passwort</label><input id="alt" name="alt" type="password" autocomplete="current-password" required></div>
-        <div class="feld">
-            <label for="passwort">Neues Passwort</label>
-            <input id="passwort" name="passwort" type="password" autocomplete="new-password" minlength="<?= (int) $min ?>" aria-describedby="pw-hinweis" required>
-            <p class="feld-hinweis" id="pw-hinweis">Mindestens <?= (int) $min ?> Zeichen.</p>
-        </div>
-        <div class="feld"><label for="passwort2">Neues Passwort wiederholen</label><input id="passwort2" name="passwort2" type="password" autocomplete="new-password" minlength="<?= (int) $min ?>" required></div>
-        <div class="formular-fuss"><button class="knopf">Passwort ändern</button></div>
+        <label for="alt">Bisheriges Passwort<input id="alt" name="alt" type="password" autocomplete="current-password" required></label>
+        <label for="passwort">Neues Passwort<input id="passwort" name="passwort" type="password" autocomplete="new-password" minlength="<?= (int) $min ?>" required>
+            <span class="feldhinweis">Mindestens <?= (int) $min ?> Zeichen.</span></label>
+        <label for="passwort2">Neues Passwort wiederholen<input id="passwort2" name="passwort2" type="password" autocomplete="new-password" minlength="<?= (int) $min ?>" required></label>
+        <div class="fuss"><button class="btn primaer">Passwort ändern</button></div>
     </form>
 </section>
 </div>

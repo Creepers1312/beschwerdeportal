@@ -19,7 +19,7 @@ final class MitgliederController
 
     public function form(int $id): void
     {
-        $m = $id === 0 ? ['id' => 0, 'vorname' => '', 'nachname' => '', 'email' => '', 'admin' => false, 'aktiv' => true, 'benachrichtigen' => true, 'eingerichtet' => false]
+        $m = $id === 0 ? ['id' => 0, 'vorname' => '', 'nachname' => '', 'email' => '', 'rolle' => 'mitglied', 'aktiv' => true, 'benachrichtigen' => true, 'eingerichtet' => false]
             : (Mitglieder::holen($id) ?? throw HttpException::nichtGefunden('Mitglied'));
         View::render('mitglieder/form', ['m' => $m, 'link' => $_SESSION['einladungslink'][$id] ?? null], $id ? 'Mitglied bearbeiten' : 'Mitglied anlegen');
         unset($_SESSION['einladungslink'][$id]);
@@ -32,7 +32,7 @@ final class MitgliederController
             'vorname' => feld('vorname', 100),
             'nachname' => feld('nachname', 100),
             'email' => mb_strtolower(feld('email', 200)),
-            'admin' => ($_POST['admin'] ?? '') === '1',
+            'rolle' => isset(Auth::ROLLEN[$_POST['rolle'] ?? '']) ? (string) $_POST['rolle'] : 'mitglied',
             'aktiv' => $id === 0 || ($_POST['aktiv'] ?? '') === '1',
             'benachrichtigen' => ($_POST['benachrichtigen'] ?? '') === '1',
         ];
@@ -40,7 +40,7 @@ final class MitgliederController
             $d['vorname'] === '' || $d['nachname'] === '' => 'Bitte Vor- und Nachname angeben.',
             !filter_var($d['email'], FILTER_VALIDATE_EMAIL) => 'Bitte eine gültige E-Mail-Adresse angeben.',
             Mitglieder::emailVergeben($d['email'], $id) => 'Diese E-Mail-Adresse wird schon von einem anderen Konto benutzt.',
-            $alt && $alt['admin'] && $alt['aktiv'] && (!$d['admin'] || !$d['aktiv']) && Mitglieder::andereAdmins($id) === 0
+            $alt && $alt['rolle'] === 'admin' && $alt['aktiv'] && ($d['rolle'] !== 'admin' || !$d['aktiv']) && Mitglieder::andereAdmins($id) === 0
                 => 'Es muss mindestens ein aktiver Administrator bleiben.',
             $id === Auth::id() && !$d['aktiv'] => 'Sie können Ihr eigenes Konto nicht deaktivieren.',
             default => null,
@@ -51,13 +51,13 @@ final class MitgliederController
             return;
         }
         if ($id === 0) {
-            $id = (int) Db::value('INSERT INTO mitglied (vorname, nachname, email, admin, benachrichtigen) VALUES (?, ?, ?, ?, ?) RETURNING id',
-                [$d['vorname'], $d['nachname'], $d['email'], $d['admin'], $d['benachrichtigen']]);
-            Db::log('mitglied_angelegt', 'mitglied', $id, ['email' => $d['email'], 'admin' => $d['admin']]);
+            $id = (int) Db::value('INSERT INTO mitglied (vorname, nachname, email, rolle, benachrichtigen) VALUES (?, ?, ?, ?, ?) RETURNING id',
+                [$d['vorname'], $d['nachname'], $d['email'], $d['rolle'], $d['benachrichtigen']]);
+            Db::log('mitglied_angelegt', 'mitglied', $id, ['email' => $d['email'], 'rolle' => $d['rolle']]);
             $this->einladungMelden($id, Mitglieder::einladen($id), $d['email']);
         } else {
-            Db::exec('UPDATE mitglied SET vorname = ?, nachname = ?, email = ?, admin = ?, aktiv = ?, benachrichtigen = ? WHERE id = ?',
-                [$d['vorname'], $d['nachname'], $d['email'], $d['admin'], $d['aktiv'], $d['benachrichtigen'], $id]);
+            Db::exec('UPDATE mitglied SET vorname = ?, nachname = ?, email = ?, rolle = ?, aktiv = ?, benachrichtigen = ? WHERE id = ?',
+                [$d['vorname'], $d['nachname'], $d['email'], $d['rolle'], $d['aktiv'], $d['benachrichtigen'], $id]);
             $geaendert = array_keys(array_filter($d, fn ($v, $k) => $alt[$k] != $v, ARRAY_FILTER_USE_BOTH));
             Db::log('mitglied_geaendert', 'mitglied', $id, ['felder' => $geaendert]);
             if (!$d['aktiv']) {

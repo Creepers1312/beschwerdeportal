@@ -14,7 +14,8 @@ if (!filter_var($an, FILTER_VALIDATE_EMAIL)) {
     exit(1);
 }
 try {
-    Mailer::senden($an, 'Testmail – ' . app_name(), 'Testmail', 'Der Mailversand des ' . app_name() . " funktioniert.\n\nServer: " . env('MAIL_HOST') . ':' . env('MAIL_PORT', '25'), 'Portal öffnen', app_url('/'));
+    $c = App\Konfiguration::mail();
+    Mailer::senden($an, 'Testmail – ' . app_name(), 'Testmail', 'Der Mailversand des ' . app_name() . " funktioniert.\n\nServer: " . $c['host'] . ':' . $c['port'], 'Portal öffnen', app_url('/'));
     echo "Testmail an $an versendet.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, 'Versand fehlgeschlagen: ' . $e->getMessage() . "\n");

@@ -2,78 +2,83 @@
 
 use App\Beschwerden;
 use App\Core\Auth;
+use App\Logo;
 
 $u = Auth::user();
 $pfad = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $istAktiv = fn (string $p): bool => $p === '/' ? ($pfad === '/' || str_starts_with($pfad, '/beschwerden')) : str_starts_with($pfad, $p);
 $neu = $u ? Beschwerden::ungelesen((int) $u['id']) : 0;
-$logo = inhalt_datei('logo.png') !== null;
-$flashIcon = ['ok' => 'haken-kreis', 'fehler' => 'x-kreis', 'warn' => 'warnung', 'info' => 'info'];
+$logo = Logo::url();
+$farbe = akzent();
 
+// Navigation je Rolle: [Pfad, Symbol, Titel, Zähler]
 $menue = [['/', 'inbox', 'Beschwerden', $neu]];
 if ($u && Auth::admin()) {
     $menue[] = ['/mitglieder', 'personen', 'Mitglieder', 0];
     $menue[] = ['/protokoll', 'aktivitaet', 'Protokoll', 0];
 }
+if ($u && Auth::darf('einstellungen')) {
+    $menue[] = ['/einstellungen', 'einstellungen', 'Einstellungen', 0];
+}
 $menue[] = ['/hilfe', 'hilfe', 'Hilfe', 0];
+$marke = fn (int $h) => ($logo ? '<img src="' . e($logo) . '" alt="" height="' . $h . '">' : '') . '<span>' . e(app_name()) . '</span>';
+$meldungen = function (): void {
+    foreach (take_flashes() as $f) {
+        echo '<div class="meldung ' . e($f['type']) . '" role="' . ($f['type'] === 'fehler' ? 'alert' : 'status') . '">'
+            . icon(['ok' => 'haken-kreis', 'fehler' => 'x-kreis', 'warn' => 'warnung'][$f['type']] ?? 'info') . '<span>' . e($f['text']) . '</span></div>';
+    }
+};
 ?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="light dark">
-    <title><?= e($title ? $title . ' – ' : '') ?><?= e(app_name()) ?></title>
-    <link rel="stylesheet" href="/assets/app.css?v=2">
-    <?php if (akzent()): ?><link rel="stylesheet" href="/farbe.css"><?php endif; ?>
+    <title><?= e($title ? $title . ' · ' : '') ?><?= e(app_name()) ?></title>
+    <link rel="stylesheet" href="/assets/app.css?v=3">
+    <?php if ($farbe): ?><link rel="stylesheet" href="/farbe.css?v=<?= e(substr(md5($farbe), 0, 8)) ?>"><?php endif; ?>
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 </head>
 <?php if ($u): ?>
-<body class="app">
+<body class="mit-nav">
 <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
-<aside class="leiste">
-    <a class="marke" href="/">
-        <?php if ($logo): ?><img src="/logo.png" alt=""><?php else: ?><span class="marke-zeichen"><?= icon('schild') ?></span><?php endif; ?>
-        <span class="marke-name"><?= e(app_name()) ?><small>Betriebsrat</small></span>
-    </a>
-    <nav class="menue" aria-label="Hauptmenü">
+<aside class="seite" aria-label="Hauptnavigation">
+    <a class="marke" href="/"><?= $marke(40) ?></a>
+    <nav>
         <?php foreach ($menue as [$href, $sym, $text, $zahl]): ?>
-            <a href="<?= $href ?>"<?= $istAktiv($href) ? ' aria-current="page"' : '' ?>>
-                <?= icon($sym) ?><span><?= e($text) ?></span>
-                <?php if ($zahl): ?><span class="zaehler" title="<?= $zahl ?> ungelesen"><?= $zahl ?></span><?php endif; ?>
-            </a>
+            <a href="<?= $href ?>"<?= $istAktiv($href) ? ' aria-current="page"' : '' ?>><?= icon($sym) ?><span><?= e($text) ?></span><?php if ($zahl): ?><span class="n" title="<?= $zahl ?> ungelesen"><?= $zahl ?></span><?php endif; ?></a>
         <?php endforeach; ?>
     </nav>
-    <div class="leiste-fuss">
-        <a class="ich<?= $istAktiv('/konto') ? ' aktiv' : '' ?>" href="/konto"<?= $istAktiv('/konto') ? ' aria-current="page"' : '' ?>>
-            <?= avatar($u['name']) ?>
-            <span class="ich-text"><strong><?= e($u['name']) ?></strong><small><?= Auth::admin() ? 'Administrator' : 'Mitglied' ?></small></span>
-        </a>
-        <form method="post" action="/logout" class="inline">
-            <?= csrf_field() ?>
-            <button class="knopf-symbol" title="Abmelden" aria-label="Abmelden"><?= icon('abmelden') ?></button>
-        </form>
+    <div class="ich">
+        <a href="/konto" title="Mein Konto"><b><?= e($u['name']) ?></b><span><?= e(Auth::ROLLEN[Auth::rolle()] ?? '') ?></span></a>
+        <form method="post" action="/logout"><?= csrf_field() ?><button class="abmelden" title="Abmelden" aria-label="Abmelden"><?= icon('abmelden') ?></button></form>
     </div>
 </aside>
+<header class="oben">
+    <a class="marke" href="/"><?= $marke(28) ?></a>
+    <a class="konto" href="/konto" aria-label="Mein Konto" title="Mein Konto"><?= e(initialen($u['name'])) ?></a>
+    <form method="post" action="/logout"><?= csrf_field() ?><button class="abmelden" title="Abmelden" aria-label="Abmelden"><?= icon('abmelden') ?></button></form>
+</header>
 <main class="inhalt" id="inhalt">
-    <?php foreach (take_flashes() as $f): ?>
-        <div class="meldung <?= e($f['type']) ?>" role="<?= $f['type'] === 'fehler' ? 'alert' : 'status' ?>"><?= icon($flashIcon[$f['type']] ?? 'info') ?><span><?= e($f['text']) ?></span></div>
-    <?php endforeach; ?>
+    <?php $meldungen(); ?>
     <?= $content ?>
 </main>
-<?php else: ?>
-<body class="einstieg">
-<main class="einstieg-rahmen">
-    <a class="marke marke-gross" href="/login">
-        <?php if ($logo): ?><img src="/logo.png" alt=""><?php else: ?><span class="marke-zeichen"><?= icon('schild') ?></span><?php endif; ?>
-        <span class="marke-name"><?= e(app_name()) ?><small>Interner Bereich des Betriebsrats</small></span>
-    </a>
-    <?php foreach (take_flashes() as $f): ?>
-        <div class="meldung <?= e($f['type']) ?>" role="<?= $f['type'] === 'fehler' ? 'alert' : 'status' ?>"><?= icon($flashIcon[$f['type']] ?? 'info') ?><span><?= e($f['text']) ?></span></div>
+<nav class="tabbar" aria-label="Navigation">
+    <?php foreach ($menue as [$href, $sym, $text, $zahl]): ?>
+        <a href="<?= $href ?>"<?= $istAktiv($href) ? ' aria-current="page"' : '' ?>><?= icon($sym) ?><span><?= e($text) ?></span><?php if ($zahl): ?><span class="n"><?= $zahl ?></span><?php endif; ?></a>
     <?php endforeach; ?>
-    <?= $content ?>
-    <p class="einstieg-fuss"><?= icon('schloss', 'i klein') ?> Verschlüsselte Inhalte · Zugriff nur für Mitglieder</p>
+</nav>
+<?php else: ?>
+<body class="ohne-nav">
+<main class="login" id="inhalt">
+    <section class="karte login-karte">
+        <div class="login-logo"><?= $logo ? '<img src="' . e($logo) . '" alt="' . e(app_name()) . '" height="44">' : e(app_name()) ?></div>
+        <?php $meldungen(); ?>
+        <?= $content ?>
+    </section>
+    <p class="login-fuss">Interner Bereich des Betriebsrats · Inhalte verschlüsselt gespeichert</p>
 </main>
 <?php endif; ?>
 </body>

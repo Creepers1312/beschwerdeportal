@@ -6,8 +6,12 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Geändert
-- Neues, einheitliches Design für Formular und internen Bereich: Seitenleiste mit Symbolen, Hell-/Dunkelmodus,
-  für Handy und Desktop, ohne externe Ressourcen.
+- Design angelehnt an das Besucherbuch: Seitenleiste in der Hausfarbe, schlichte weiße Karten auf hellgrauem Grund,
+  Schrift Calibri, auf dem Handy mit Kopfzeile und Leiste unten. Formular und interner Bereich sehen gleich aus.
+- Texte im Formular wieder wie im ursprünglichen Portal, zweisprachig (Deutsch/Englisch): Info-Kasten,
+  „Betreff / subject“, „Beschwerde / complaint“, „Absenden / Submit“, Einwilligung zur Datenschutzerklärung,
+  Erklärung „Was bedeutet anonym?“.
+- Bestehende Administratoren erhalten beim Update automatisch die Rolle „Administrator“, alle anderen „Mitglied“.
 - Übersicht der Beschwerden als übersichtliche Liste mit Filtern (Ungelesen, Mir zugewiesen, Ohne Zuständigkeit)
   und Suche nach Betreff oder Nummer.
 - Einzelansicht mit Bearbeitungsleiste, Kommentaren als Verlauf und „Gelesen von“ mit Namen.
@@ -21,6 +25,13 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
   Docker-Volume. Bestehende Installationen zieht `./deploy.sh` beim nächsten Update automatisch um.
 
 ### Neu
+- Drei Rollen im internen Bereich: **Mitglied** (Beschwerden bearbeiten), **Einstellungen** (zusätzlich
+  E-Mail, Logo und Farbe) und **Administrator** (zusätzlich Mitglieder und Protokoll).
+- Seite **Einstellungen**: Mailserver mit Testmail, Logo hochladen (PNG, JPG oder WebP, wird verkleinert und neu
+  gespeichert) und Hausfarbe – ohne die `.env` anzufassen. Werte aus der Oberfläche haben Vorrang vor der `.env`;
+  „Werte aus der .env verwenden“ stellt zurück. Das SMTP-Passwort wird verschlüsselt gespeichert, dafür ergänzt
+  `./deploy.sh` beim nächsten Update den Wert `APP_KEY` in der `.env`. Logo und Einstellungen sind in den
+  Sicherungen enthalten.
 - `AKZENT_FARBE` in der `.env`: Hausfarbe für die Oberfläche.
 - Lizenz (AGPL-3.0-or-later), Anleitung für Mitwirkende (`CONTRIBUTING.md`) und Browser-Test des ganzen Ablaufs
   (`tests/e2e.js`), einstellbar auf jede Testinstanz.

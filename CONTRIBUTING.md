@@ -38,9 +38,9 @@ Nach Änderungen am Code neu bauen:
 - Datenbank nur mit Platzhaltern, Ausgaben in Templates immer mit `e()`.
 - Keine Inline-Skripte oder -Styles (Content-Security-Policy). Intern gibt es kein JavaScript; extern nur
   `extern/public/assets/pruefung.js`. Farben und Abstände über die CSS-Variablen, die in `app.css` und
-  `extern.css` gleich sind.
+  `extern.css` gleich sind; das Design lehnt sich an das Besucherbuch an (Seitenleiste, Karten, Calibri).
 - **Sicherheitsmodell nicht aufweichen** (siehe [SECURITY.md](SECURITY.md)): Inhalte nur verschlüsselt speichern, das
-  Formular darf nur einreichen, nirgends IP-Adressen oder Inhalte protokollieren.
+  Formular darf nur einreichen (und Logo/Farbe lesen), nirgends IP-Adressen oder Inhalte protokollieren.
 - Schemaänderungen als neue Datei in `db/migrations/` (fortlaufende Nummer). Bestehende Migrationen nicht ändern:
   Installationen spielen jede Datei nur einmal ein. Vorhandene Daten dürfen nicht verloren gehen.
 - Beispiele und Testdaten nur erfunden: `example.com`, `example.test`, keine echten Firmen, Personen oder Adressen.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Minimaler Router. $recht: null = ohne Anmeldung, 'mitglied' = angemeldet, 'admin' = Administrator.
+ * Minimaler Router. $recht: null = ohne Anmeldung, sonst die Mindestrolle (Auth::ROLLEN).
  * Alle POST-Anfragen prüfen das CSRF-Token.
  */
 final class Router
@@ -43,7 +43,7 @@ final class Router
                     }
                     redirect('/login');
                 }
-                if ($recht === 'admin' && !Auth::admin()) {
+                if (!Auth::darf($recht)) {
                     throw HttpException::keinZugriff();
                 }
             }

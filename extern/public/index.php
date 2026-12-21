@@ -51,10 +51,26 @@ try {
             weiter('/danke');
 
         case 'GET /farbe.css':
-            // Akzentfarbe aus der .env – als Datei, weil die CSP keine Inline-Styles erlaubt
+            // Akzentfarbe – als Datei, weil die CSP keine Inline-Styles erlaubt
             header('Content-Type: text/css; charset=utf-8');
-            header('Cache-Control: public, max-age=300');
+            header('Cache-Control: public, max-age=' . (isset($_GET['v']) ? 31536000 : 300));
             echo ($f = akzent()) ? ":root { --akzent: $f; }\n" : "/* Standardfarbe */\n";
+            exit;
+
+        case 'GET /logo.png':
+            $daten = null;
+            if (erscheinungsbild()['logo_version']) {
+                $daten = db()->query('SELECT logo_lesen()')->fetchColumn();
+                $daten = is_resource($daten) ? stream_get_contents($daten) : $daten;
+            }
+            $datei = $daten ? null : inhalt_datei('logo.png');
+            if (!$daten && !$datei) {
+                seite('fehler', ['meldung' => 'Seite nicht gefunden. / Page not found.'], 404);
+            }
+            header('Content-Type: image/png');
+            header('X-Content-Type-Options: nosniff');
+            header('Cache-Control: public, max-age=' . (isset($_GET['v']) ? 31536000 : 300));
+            $datei ? readfile($datei) : print($daten);
             exit;
 
         case 'GET /danke':

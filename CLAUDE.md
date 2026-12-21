@@ -34,9 +34,16 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
   `INHALT_SCHLUESSEL` nur im Dienst `intern` (worker bekommt ihn leer). Neue vertrauliche Felder ebenso verschlüsseln.
   deploy.sh erzeugt das Paar mit `openssl genpkey -algorithm X25519` (kompatibel zu libsodium).
 - **Rollen:** `<DB_USER>` = Eigentümer/Superuser (nur migrate, Sicherung, Import); `<DB_USER>_intern` DML ohne
-  Schema; `<DB_USER>_extern` nur `EXECUTE beschwerde_einreichen(bytea, bytea)`. Neue Tabellen bekommen die
+  Schema; `<DB_USER>_extern` nur `EXECUTE` auf `beschwerde_einreichen(bytea, bytea)`, `erscheinungsbild()`, `logo_lesen()`
+  (SECURITY DEFINER, `search_path` fest). Neue Tabellen bekommen die
   Rechte automatisch über `migrate.php` (GRANT … ON ALL TABLES). Einstellungen, die extern nicht beeinflussen darf,
-  stehen in Tabelle `einstellung` (von migrate aus der .env gesetzt).
+  stehen in Tabelle `einstellung` (von migrate aus der .env gesetzt, intern nur lesend). In der Oberfläche
+  änderbare Werte (`mail.*`, `farbe`) stehen in `konfiguration` (`App\Konfiguration`), das Logo in `bild`.
+  SMTP-Passwort mit `sodium_crypto_secretbox`, Schlüssel aus `APP_KEY` (intern und worker, nicht extern).
+- **Benutzerrollen** (`mitglied.rolle`): `mitglied` < `einstellungen` < `admin` (`Auth::ROLLEN`, `Auth::darf()`,
+  dritter Parameter der Route = Mindestrolle). Mindestens ein aktiver Administrator bleibt.
+- **Uploads** nur intern (`docker/php-intern.ini`, eine Datei, 2 MB), Bilder mit GD neu als PNG erzeugt; GD nur im
+  Image `intern`. extern hat `file_uploads = Off`.
 - **Anonymität extern:** kein CustomLog, `ErrorLogFormat` ohne `%a`, `eingang` nur als `date`, keine IP-Auswertung,
   Session nur für Token und Sicherheitsprüfung, nach Erfolg gelöscht. Keine externen Ressourcen.
 - **Netze:** db-intern und db-extern sind `internal`; extern hängt nur an db-extern und extern.
@@ -46,6 +53,9 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
 - Protokoll und Checkmk enthalten nie Inhalte.
 
 ## Gestaltung
+- Design angelehnt an das Besucherbuch: Seitenleiste `.seite` in der Akzentfarbe, mobil `.oben` + `.tabbar`,
+  Bausteine `.karte`, `.btn.primaer`, `table.liste.stack`, `.tabs`, `.chip`, `.zweispaltig`, extern `.kopf`.
+  Formulartexte extern zweisprachig wie im ursprünglichen Portal („Betreff / subject“ …).
 - Ein Gestaltungssystem für beide Teile: CSS-Variablen in `intern/public/assets/app.css` und
   `extern/public/assets/extern.css` (gleiche Werte – bei Änderungen beide anpassen). Intern kein JavaScript (CSP ohne script-src).
 - Symbole als Inline-SVG über `icon('name')` (Liste `ICONS` in `intern/src/helpers.php` bzw. `extern/src/funktionen.php`),
@@ -53,7 +63,8 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
 - Einziges Skript: `extern/public/assets/pruefung.js` (Proof of Work, `POW_BITS` in `extern/src/funktionen.php`,
   CSP extern `script-src 'self'`). Ohne JavaScript greift die Rechenfrage in `<noscript>`. Keine Captcha-Dienste von
   Dritten (Anonymität).
-- Akzentfarbe `AKZENT_FARBE` wird als `/farbe.css` ausgeliefert (geprüft auf `#rrggbb`).
+- Akzentfarbe (Oberfläche > `AKZENT_FARBE` > CSS-Standard) wird als `/farbe.css?v=…` ausgeliefert (geprüft auf `#rrggbb`),
+  Logo als `/logo.png` (Datenbank > `inhalte/logo.png`).
 
 ## Testen
 - Lokal ohne Docker: Postgres-Container (`postgres:17-alpine`, über `mirror.gcr.io` falls Docker Hub limitiert),

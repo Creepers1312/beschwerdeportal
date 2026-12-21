@@ -74,7 +74,7 @@
         fertig = true;
         feld.value = String(nonce);
         box.classList.add('ok');
-        text.textContent = 'Bestanden – Sie können absenden. / Passed.';
+        text.textContent = 'Bestätigt – Sie können absenden. / Confirmed – you can submit.';
         if (wartet) { HTMLFormElement.prototype.submit.call(form); }
     }
 
@@ -83,9 +83,9 @@
         ev.preventDefault();                  // Prüfung läuft noch: kurz warten und dann automatisch absenden
         wartet = true;
         if (knopf) { knopf.disabled = true; knopf.classList.add('laeuft'); }
-        text.textContent = 'Einen Moment, gleich geht es los … / One moment …';
+        text.textContent = 'Einen Moment, die Prüfung läuft noch … / One moment …';
     });
 
-    text.textContent = 'Läuft im Hintergrund … / Running …';
+    text.textContent = 'Wird automatisch geprüft … / Checking automatically …';
     setTimeout(rechnen, 50);
 }());

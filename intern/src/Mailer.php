@@ -7,43 +7,43 @@ namespace App;
 use PHPMailer\PHPMailer\PHPMailer;
 
 /**
- * Mailversand über den zentralen Mailserver (SMTP, Einstellungen in der .env).
+ * Mailversand über den zentralen Mailserver (SMTP). Einstellungen aus der Oberfläche, sonst aus der .env.
  * Mails enthalten nie Inhalte von Beschwerden – nur Hinweise und Links.
  */
 final class Mailer
 {
     public static function aktiv(): bool
     {
-        return env('MAIL_HOST') !== null;
+        return Konfiguration::mail()['host'] !== '';
     }
 
     /** @throws \RuntimeException wenn der Versand scheitert */
     public static function senden(string $an, string $betreff, string $ueberschrift, string $text, ?string $knopf = null, ?string $link = null): void
     {
-        if (!self::aktiv()) {
-            throw new \RuntimeException('Kein Mailserver eingerichtet (MAIL_HOST in der .env).');
+        $c = Konfiguration::mail();
+        if ($c['host'] === '') {
+            throw new \RuntimeException('Kein Mailserver eingerichtet (Einstellungen › E-Mail oder MAIL_HOST in der .env).');
         }
         $m = new PHPMailer(true);
         $m->isSMTP();
-        $m->Host = (string) env('MAIL_HOST');
-        $m->Port = env_int('MAIL_PORT', 25);
+        $m->Host = $c['host'];
+        $m->Port = $c['port'] ?: 25;
         $m->Timeout = 20;
         $m->CharSet = PHPMailer::CHARSET_UTF8;
-        $sicherheit = strtolower((string) env('MAIL_SICHERHEIT', 'auto'));
-        if ($sicherheit === 'ssl' || $sicherheit === 'tls') {
+        if ($c['sicherheit'] === 'ssl' || $c['sicherheit'] === 'tls') {
             $m->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
-        } elseif ($sicherheit === 'starttls') {
+        } elseif ($c['sicherheit'] === 'starttls') {
             $m->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        } elseif ($sicherheit === 'keine') {
+        } elseif ($c['sicherheit'] === 'keine') {
             $m->SMTPAutoTLS = false;
         }
-        if (env('MAIL_USER') !== null) {
+        if ($c['user'] !== '') {
             $m->SMTPAuth = true;
-            $m->Username = (string) env('MAIL_USER');
-            $m->Password = (string) env('MAIL_PASSWORD', '');
+            $m->Username = $c['user'];
+            $m->Password = $c['passwort'];
         }
         $von = 'beschwerdeportal@' . parse_url(app_url('/'), PHP_URL_HOST);
-        $m->setFrom((string) env('MAIL_FROM', filter_var($von, FILTER_VALIDATE_EMAIL) ? $von : 'beschwerdeportal@localhost.localdomain'), app_name());
+        $m->setFrom($c['from'] !== '' ? $c['from'] : (filter_var($von, FILTER_VALIDATE_EMAIL) ? $von : 'beschwerdeportal@localhost.localdomain'), app_name());
         $m->addAddress($an);
         $m->Subject = $betreff;
         $m->isHTML(true);
