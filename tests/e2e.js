@@ -128,7 +128,9 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   await pi.fill('#vorname', 'Test'); await pi.fill('#nachname', 'Mitglied ' + T); await pi.fill('#email', mail);
   await pi.click('button:has-text("Anlegen")');
   const mitglied = pi.url().split('/').pop();
-  const link = await pi.locator('.link-feld').inputValue().catch(() => '');
+  const roh = await pi.locator('.link-feld').inputValue().catch(() => '');
+  // Der Link enthält die öffentliche Adresse (APP_URL); der Test ruft ihn über INTERN_URL auf
+  const link = roh ? INT + new URL(roh).pathname + new URL(roh).search : '';
   ok(link.includes('/passwort/neu?t='), 'Einladungslink angezeigt (Testinstanz ohne Mailserver)');
   await pi.goto(INT + '/mitglieder'); await bild(pi, 'intern-mitglieder');
   const admins = await pi.locator('.etikett.akzent').count();
