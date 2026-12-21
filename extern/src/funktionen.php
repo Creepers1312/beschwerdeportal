@@ -1,0 +1,200 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Externer Teil des Beschwerdeportals: nur das Formular zum Einreichen.
+ * Bewusst klein gehalten – hier gibt es keine Anmeldung, keinen privaten Schlüssel und keine Lesezugriffe
+ * auf die Datenbank. Die Datenbankrolle darf ausschließlich beschwerde_einreichen() aufrufen.
+ * Es werden keine IP-Adressen, Uhrzeiten oder Browserdaten gespeichert oder protokolliert.
+ */
+
+function e(mixed $value): string
+{
+    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function env(string $key, ?string $default = null): ?string
+{
+    $v = getenv($key);
+    return ($v === false || $v === '') ? $default : $v;
+}
+
+function app_name(): string
+{
+    return (string) env('APP_NAME', 'Beschwerdeportal');
+}
+
+function inhalt_datei(string $name): ?string
+{
+    $pfad = '/var/www/inhalte/' . basename($name);
+    return is_file($pfad) && is_readable($pfad) ? $pfad : null;
+}
+
+function seite(string $template, array $daten = [], int $status = 200): never
+{
+    http_response_code($status);
+    extract($daten, EXTR_SKIP);
+    ob_start();
+    require dirname(__DIR__) . '/templates/' . $template . '.php';
+    $inhalt = (string) ob_get_clean();
+    require dirname(__DIR__) . '/templates/layout.php';
+    exit;
+}
+
+function weiter(string $pfad): never
+{
+    header('Location: ' . $pfad, true, 303);
+    exit;
+}
+
+/** Text aus einem Formularfeld: Zeilenumbrüche vereinheitlicht, Steuerzeichen entfernt, Länge begrenzt. */
+function feld(string $name, int $max): string
+{
+    $v = $_POST[$name] ?? '';
+    if (!is_string($v)) {
+        return '';
+    }
+    $v = preg_replace('/[^\P{C}\n\t]/u', '', str_replace("\r\n", "\n", $v)) ?? '';
+    return mb_substr(trim($v), 0, $max);
+}
+
+/** Sitzung nur für die Sicherheitsprüfung und das Formular-Token. */
+function sitzung(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+    session_name('bp_extern');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => str_starts_with((string) env('EXTERN_URL', ''), 'https://'),
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+    session_start();
+}
+
+function sitzung_beenden(): void
+{
+    $_SESSION = [];
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
+    setcookie('bp_extern', '', ['expires' => 1, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict']);
+}
+
+/*
+ * Schutz gegen Spam – ohne Bilderrätsel und ohne Dienste von Dritten:
+ *  1. Rechenaufgabe im Browser (Proof of Work): Der Browser sucht im Hintergrund eine Zahl, deren SHA-256 mit
+ *     POW_BITS Null-Bits beginnt. Für Menschen unsichtbar (meist unter einer Sekunde), für Massen-Einsendungen teuer.
+ *     Die Aufgabe gilt nur für diese Sitzung und nur einmal.
+ *  2. Ohne JavaScript stattdessen eine kurze Rechenfrage in Worten.
+ *  3. Dazu Fallenfeld, Mindestzeit und das Stundenlimit in der Datenbank (beschwerde_einreichen).
+ */
+const POW_BITS = 19;
+
+/** Neues Formular: Token, Aufgabe für den Browser, Rechenfrage und Startzeit in der Sitzung. */
+function formular_vorbereiten(): void
+{
+    sitzung();
+    $_SESSION['token'] = bin2hex(random_bytes(32));
+    $_SESSION['pow'] = bin2hex(random_bytes(16));
+    $a = random_int(2, 9);
+    $b = random_int(1, 9);
+    $_SESSION['frage'] = [$a, $b];
+    $_SESSION['start'] ??= time();
+}
+
+/** Text der Rechenfrage (für Browser ohne JavaScript). */
+function rechenfrage(): array
+{
+    $de = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
+    $en = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    [$a, $b] = $_SESSION['frage'] ?? [0, 0];
+    return ["Wie viel ist {$de[$a]} plus {$de[$b]}?", "What is {$en[$a]} plus {$en[$b]}?"];
+}
+
+/** Hat der Browser die Aufgabe gelöst oder wurde die Rechenfrage richtig beantwortet? Beides nur einmal verwendbar. */
+function mensch_geprueft(): bool
+{
+    $salz = (string) ($_SESSION['pow'] ?? '');
+    $frage = $_SESSION['frage'] ?? null;
+    unset($_SESSION['pow'], $_SESSION['frage']);
+
+    $nonce = $_POST['pow'] ?? '';
+    if ($salz !== '' && is_string($nonce) && preg_match('/^\d{1,12}$/', $nonce) && pow_gueltig($salz, $nonce)) {
+        return true;
+    }
+    $antwort = trim((string) (is_string($_POST['antwort'] ?? null) ? $_POST['antwort'] : ''));
+    return is_array($frage) && $antwort !== '' && ctype_digit($antwort) && (int) $antwort === $frage[0] + $frage[1];
+}
+
+function pow_gueltig(string $salz, string $nonce): bool
+{
+    $h = hash('sha256', $salz . $nonce, true);
+    $voll = intdiv(POW_BITS, 8);
+    for ($i = 0; $i < $voll; $i++) {
+        if ($h[$i] !== "\0") {
+            return false;
+        }
+    }
+    $rest = POW_BITS % 8;
+    return $rest === 0 || (ord($h[$voll]) >> (8 - $rest)) === 0;
+}
+
+function oeffentlicher_schluessel(): string
+{
+    $k = base64_decode((string) env('INHALT_OEFFENTLICH', ''), true);
+    if ($k === false || strlen($k) !== SODIUM_CRYPTO_BOX_PUBLICKEYBYTES) {
+        throw new RuntimeException('INHALT_OEFFENTLICH fehlt oder ist ungültig.');
+    }
+    return $k;
+}
+
+/** Verschlüsselt einreichen. true = gespeichert, false = Stundenlimit erreicht. */
+function einreichen(string $betreff, string $beschwerde): bool
+{
+    $k = oeffentlicher_schluessel();
+    $pdo = new PDO(
+        sprintf('pgsql:host=%s;port=%s;dbname=%s', env('DB_HOST', 'db'), env('DB_PORT', '5432'), env('DB_NAME', 'beschwerdeportal')),
+        env('DB_USER'),
+        env('DB_PASSWORD'),
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
+    );
+    $st = $pdo->prepare('SELECT beschwerde_einreichen(?, ?)');
+    $st->bindValue(1, sodium_crypto_box_seal($betreff, $k), PDO::PARAM_LOB);
+    $st->bindValue(2, sodium_crypto_box_seal($beschwerde, $k), PDO::PARAM_LOB);
+    $st->execute();
+    return (bool) $st->fetchColumn();
+}
+
+/* Gestaltung: Inline-SVG-Symbole (keine externen Ressourcen, CSP-konform), Formen nach Lucide (ISC-Lizenz). */
+const ICONS = [
+    'schild' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    'schloss' => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    'auge-zu' => '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61M2 2l20 20"/>',
+    'haken' => '<path d="M20 6 9 17l-5-5"/>',
+    'x-kreis' => '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+    'info' => '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    'senden' => '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+    'neu' => '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    'pfeil-links' => '<path d="m12 19-7-7 7-7M19 12H5"/>',
+    'kontakt' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    'warnung' => '<path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z"/><path d="M12 9v4M12 17h.01"/>',
+    'stift' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+];
+
+function icon(string $name, string $klasse = 'i'): string
+{
+    return '<svg class="' . e($klasse) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+        . (ICONS[$name] ?? '') . '</svg>';
+}
+
+/** Akzentfarbe aus AKZENT_FARBE (#rrggbb) oder null. */
+function akzent(): ?string
+{
+    $f = trim((string) env('AKZENT_FARBE', ''));
+    return preg_match('/^#[0-9a-fA-F]{6}$/', $f) ? strtolower($f) : null;
+}

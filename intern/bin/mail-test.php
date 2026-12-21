@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+/** Testmail über den eingestellten Mailserver (./deploy.sh mail-test adresse@firma.de). */
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+use App\Mailer;
+
+$an = (string) ($argv[1] ?? '');
+if (!filter_var($an, FILTER_VALIDATE_EMAIL)) {
+    fwrite(STDERR, "Aufruf: mail-test.php adresse@firma.de\n");
+    exit(1);
+}
+try {
+    Mailer::senden($an, 'Testmail – ' . app_name(), 'Testmail', 'Der Mailversand des ' . app_name() . " funktioniert.\n\nServer: " . env('MAIL_HOST') . ':' . env('MAIL_PORT', '25'), 'Portal öffnen', app_url('/'));
+    echo "Testmail an $an versendet.\n";
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Versand fehlgeschlagen: ' . $e->getMessage() . "\n");
+    exit(1);
+}

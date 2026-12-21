@@ -1,0 +1,185 @@
+# Beschwerdeportal – Docker Compose
+#
+#   db       PostgreSQL, nur in den internen Netzen erreichbar, kein Port nach außen
+#   migrate  richtet beim Start die Datenbank ein (Schema, Rollen, Rechte) und beendet sich
+#   intern   Betriebsrat: Anmeldung, Beschwerden lesen und bearbeiten, Mitglieder   (Port INTERN_PORT)
+#   worker   Hintergrund: Mail bei neuen Beschwerden, Löschen nach Aufbewahrungsfrist
+#   extern   öffentliches Formular zum Einreichen                                  (Port EXTERN_PORT)
+#
+# Trennung wie früher mit zwei VirtualHosts – aber jetzt als getrennte Container:
+#   - extern kennt nur den öffentlichen Schlüssel (kann verschlüsseln, nicht lesen) und darf in der
+#     Datenbank ausschließlich beschwerde_einreichen() aufrufen; es erreicht weder intern noch worker.
+#   - intern hat den privaten Schlüssel, aber keine Rechte für Schemaänderungen.
+#
+# Konfiguration über .env – am einfachsten mit ./deploy.sh anlegen.
+
+name: ${COMPOSE_PROJECT_NAME:-beschwerdeportal}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Gehärtet: keine Linux-Sonderrechte, keine Rechteausweitung, Dateisystem schreibgeschützt
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+
+x-db-env: &db-env
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: ${DB_NAME:-beschwerdeportal}
+  TZ: ${TZ:-Europe/Berlin}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 128m
+    deploy:
+      resources:
+        limits: { memory: 512m, cpus: "1" }
+    environment:
+      POSTGRES_DB: ${DB_NAME:-beschwerdeportal}
+      POSTGRES_USER: ${DB_USER:-beschwerdeportal}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt - bitte ./deploy.sh ausführen}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      # Datenbank im Projektordner (z. B. /opt/beschwerdeportal/daten/postgres), nicht in einem Docker-Volume
+      - ${DATEN_DIR:-./daten}/postgres:/var/lib/postgresql/data
+    networks: [db-intern, db-extern]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  migrate:
+    build: { context: ., dockerfile: docker/Dockerfile, target: intern }
+    image: ${COMPOSE_PROJECT_NAME:-beschwerdeportal}-intern:latest
+    restart: "no"
+    logging: *logging
+    <<: *hardening
+    entrypoint: []
+    command: ["php", "bin/migrate.php"]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *db-env
+      DB_USER: ${DB_USER:-beschwerdeportal}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+      DB_INTERN_PASSWORD: ${DB_INTERN_PASSWORD:?DB_INTERN_PASSWORD fehlt - bitte ./deploy.sh ausführen}
+      DB_EXTERN_PASSWORD: ${DB_EXTERN_PASSWORD:?DB_EXTERN_PASSWORD fehlt - bitte ./deploy.sh ausführen}
+      EINREICHUNG_LIMIT_STUNDE: ${EINREICHUNG_LIMIT_STUNDE:-30}
+      INHALT_OEFFENTLICH: ${INHALT_OEFFENTLICH:-}
+    networks: [db-intern]
+
+  intern:
+    image: ${COMPOSE_PROJECT_NAME:-beschwerdeportal}-intern:latest
+    pull_policy: never   # wird vom Dienst migrate gebaut
+    restart: unless-stopped
+    logging: *logging
+    <<: *hardening
+    deploy:
+      resources:
+        limits: { memory: 256m, cpus: "1" }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment: &intern-env
+      <<: *db-env
+      DB_USER: ${DB_USER:-beschwerdeportal}_intern
+      DB_PASSWORD: ${DB_INTERN_PASSWORD:?DB_INTERN_PASSWORD fehlt}
+      APP_ENV: ${APP_ENV:-prod}
+      APP_NAME: ${APP_NAME:-Beschwerdeportal}
+      AKZENT_FARBE: ${AKZENT_FARBE:-}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      EXTERN_URL: ${EXTERN_URL:-}
+      INHALT_SCHLUESSEL: ${INHALT_SCHLUESSEL:?INHALT_SCHLUESSEL fehlt - bitte ./deploy.sh ausführen}
+      INHALT_OEFFENTLICH: ${INHALT_OEFFENTLICH:?INHALT_OEFFENTLICH fehlt}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      SITZUNG_MINUTEN: ${SITZUNG_MINUTEN:-30}
+      PASSWORT_MIN: ${PASSWORT_MIN:-10}
+      LINK_MINUTEN: ${LINK_MINUTEN:-60}
+      AUFBEWAHRUNG_MONATE: ${AUFBEWAHRUNG_MONATE:-24}
+      PROTOKOLL_TAGE: ${PROTOKOLL_TAGE:-365}
+      CHECKMK_UNGELESEN_TAGE: ${CHECKMK_UNGELESEN_TAGE:-7}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-25}
+      MAIL_SICHERHEIT: ${MAIL_SICHERHEIT:-auto}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    volumes:
+      - ./inhalte:/var/www/inhalte:ro
+    ports:
+      - "${INTERN_BIND:-0.0.0.0}:${INTERN_PORT:-8080}:8080"
+    networks: [db-intern, intern]
+
+  worker:
+    image: ${COMPOSE_PROJECT_NAME:-beschwerdeportal}-intern:latest
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logging
+    <<: *hardening
+    init: true
+    deploy:
+      resources:
+        limits: { memory: 128m, cpus: "0.5" }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    entrypoint: []
+    command: ["php", "bin/worker.php"]
+    environment:
+      <<: *intern-env
+      # Der Hintergrunddienst braucht den privaten Schlüssel nicht
+      INHALT_SCHLUESSEL: ""
+    healthcheck:
+      test: ["CMD", "php", "bin/worker.php", "--pruefen"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks: [db-intern, intern]
+
+  extern:
+    build: { context: ., dockerfile: docker/Dockerfile, target: extern }
+    image: ${COMPOSE_PROJECT_NAME:-beschwerdeportal}-extern:latest
+    restart: unless-stopped
+    logging: *logging
+    <<: *hardening
+    deploy:
+      resources:
+        limits: { memory: 128m, cpus: "0.5" }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      <<: *db-env
+      DB_USER: ${DB_USER:-beschwerdeportal}_extern
+      DB_PASSWORD: ${DB_EXTERN_PASSWORD:?DB_EXTERN_PASSWORD fehlt}
+      APP_NAME: ${APP_NAME:-Beschwerdeportal}
+      AKZENT_FARBE: ${AKZENT_FARBE:-}
+      EXTERN_URL: ${EXTERN_URL:-}
+      INHALT_OEFFENTLICH: ${INHALT_OEFFENTLICH:?INHALT_OEFFENTLICH fehlt}
+    volumes:
+      - ./inhalte:/var/www/inhalte:ro
+    ports:
+      - "${EXTERN_BIND:-0.0.0.0}:${EXTERN_PORT:-8081}:8080"
+    networks: [db-extern, extern]
+
+networks:
+  db-intern:
+    internal: true      # nur db <-> migrate/intern/worker, kein Zugang nach außen
+  db-extern:
+    internal: true      # nur db <-> extern
+  intern: {}            # Port des internen Bereichs, Mailversand nach außen
+  extern: {}            # Port des Formulars

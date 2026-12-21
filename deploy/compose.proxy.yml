@@ -1,0 +1,22 @@
+# Betriebsart „proxy“: intern und extern hängen sich zusätzlich in das Docker-Netz eines vorhandenen
+# Reverse Proxys (z. B. Nginx Proxy Manager, Traefik) auf demselben Server. Dort sind sie unter
+#   http://<COMPOSE_PROJECT_NAME>-intern:8080   (nur aus dem Firmennetz freigeben!)
+#   http://<COMPOSE_PROJECT_NAME>-extern:8080   (öffentlich)
+# erreichbar – im Proxy diese Namen als Ziel eintragen, keine IP nötig.
+# Wird von deploy.sh über COMPOSE_FILE in der .env eingebunden.
+services:
+  intern:
+    networks:
+      proxy:
+        aliases:
+          - ${COMPOSE_PROJECT_NAME:-beschwerdeportal}-intern
+  extern:
+    networks:
+      proxy:
+        aliases:
+          - ${COMPOSE_PROJECT_NAME:-beschwerdeportal}-extern
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK fehlt - bitte ./deploy.sh config ausführen}
