@@ -25,6 +25,50 @@ function app_name(): string
     return (string) env('APP_NAME', 'Beschwerdeportal');
 }
 
+/*
+ * Sprache: Deutsch oder Englisch. Ohne Auswahl entscheidet die Spracheinstellung des Browsers
+ * (Kopfzeile Accept-Language, wird nicht gespeichert). Eine Auswahl reist als ?sprache=… in den Links mit –
+ * bewusst ohne zusätzliches Cookie.
+ */
+const SPRACHEN = ['de' => 'Deutsch', 'en' => 'English'];
+
+/** Sprache des Browsers (de, wenn nichts passt). */
+function browser_sprache(): string
+{
+    foreach (explode(',', (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')) as $teil) {
+        $code = strtolower(substr(trim($teil), 0, 2));
+        if (isset(SPRACHEN[$code])) {
+            return $code;
+        }
+    }
+    return 'de';
+}
+
+function sprache(): string
+{
+    static $s = null;
+    if ($s === null) {
+        $wahl = $_POST['sprache'] ?? $_GET['sprache'] ?? '';
+        $s = is_string($wahl) && isset(SPRACHEN[$wahl]) ? $wahl : browser_sprache();
+    }
+    return $s;
+}
+
+/** Text in der aktuellen Sprache. */
+function t(string $de, string $en): string
+{
+    return sprache() === 'en' ? $en : $de;
+}
+
+/** Interner Link, der die gewählte Sprache behält (nur wenn sie von der des Browsers abweicht). */
+function url(string $pfad, ?string $sprache = null): string
+{
+    $sprache ??= sprache();
+    return $sprache === browser_sprache() && !isset($_GET['sprache']) && !isset($_POST['sprache'])
+        ? $pfad
+        : $pfad . '?sprache=' . $sprache;
+}
+
 function inhalt_datei(string $name): ?string
 {
     $pfad = '/var/www/inhalte/' . basename($name);
@@ -34,6 +78,8 @@ function inhalt_datei(string $name): ?string
 function seite(string $template, array $daten = [], int $status = 200): never
 {
     http_response_code($status);
+    header('Vary: Accept-Language');
+    header('Content-Language: ' . sprache());
     extract($daten, EXTR_SKIP);
     ob_start();
     require dirname(__DIR__) . '/templates/' . $template . '.php';
@@ -108,12 +154,12 @@ function formular_vorbereiten(): void
 }
 
 /** Text der Rechenfrage (für Browser ohne JavaScript). */
-function rechenfrage(): array
+function rechenfrage(): string
 {
     $de = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
     $en = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
     [$a, $b] = $_SESSION['frage'] ?? [0, 0];
-    return ["Wie viel ist {$de[$a]} plus {$de[$b]}?", "What is {$en[$a]} plus {$en[$b]}?"];
+    return t("Wie viel ist {$de[$a]} plus {$de[$b]}?", "What is {$en[$a]} plus {$en[$b]}?");
 }
 
 /** Hat der Browser die Aufgabe gelöst oder wurde die Rechenfrage richtig beantwortet? Beides nur einmal verwendbar. */

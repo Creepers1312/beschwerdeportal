@@ -27,7 +27,7 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   const browser = await chromium.launch();
   const fehler = [];
   const neu = async (opts = {}) => {
-    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE', ...opts });
     const p = await c.newPage();
     // Fehlerseiten mit 4xx sind Teil des Tests, alles andere (z. B. CSP-Verstöße) nicht
     p.on('console', m => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) fehler.push(m.text()); });
@@ -71,6 +71,28 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   await pe.click('button[type=submit]');                   // sofort: das Formular wartet selbst auf die Prüfung
   await pe.waitForURL(/\/danke$/, { timeout: 60000 });
   ok(true, 'Absenden wartet auf die Prüfung');
+
+  // Sprache: Browser auf Englisch -> Formular auf Englisch, Umschalten behält die Wahl über alle Seiten
+  {
+    const [cs, ps] = await neu({ locale: 'en-US' });
+    await ps.goto(EXT + '/');
+    ok(await ps.locator('html').getAttribute('lang') === 'en' && await ps.locator('button[type=submit]').innerText() === 'Submit', 'englischer Browser: Formular auf Englisch');
+    await ps.click('.sprachen a[hreflang=de]');
+    ok(await ps.locator('button[type=submit]').innerText() === 'Absenden', 'auf Deutsch umgeschaltet');
+    await ps.click('.fuss a[href*="datenschutz"]');
+    ok(await ps.locator('h1').innerText() === 'Datenschutzerklärung', 'Sprachwahl bleibt beim Wechsel der Seite');
+    await ps.click('.sprachen a[hreflang=en]');
+    ok(await ps.locator('h1').innerText() === 'Privacy policy', 'Datenschutzerklärung auf Englisch');
+    await ps.goto(EXT + '/?sprache=de');
+    await ps.fill('#betreff', `Test ${T}: Sprache`); await ps.fill('#beschwerde', 'Text'); await ps.check('input[name=datenschutz]');
+    await ps.waitForSelector('#pruefung.ok', { timeout: 60000 });
+    ok((await ps.locator('.pruefung-text').innerText()).includes('Bestätigt'), 'Sicherheitsprüfung spricht die gewählte Sprache');
+    await ps.waitForTimeout(3200);
+    await ps.click('button[type=submit]');
+    await ps.waitForURL(/\/danke\?sprache=de$/);
+    ok((await ps.locator('.meldung.ok').innerText()).includes('erfolgreich'), 'nach dem Absenden weiter in der gewählten Sprache');
+    await cs.close();
+  }
 
   if (process.env.OHNE_JS !== '0') {
     const [cn, pn] = await neu({ javaScriptEnabled: false });

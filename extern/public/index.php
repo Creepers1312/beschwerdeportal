@@ -29,26 +29,26 @@ try {
             };
 
             if (empty($_SESSION['token']) || !hash_equals($_SESSION['token'], $token)) {
-                $formular('Das Formular ist abgelaufen. Ihr Text ist erhalten – bitte einfach erneut absenden. / The form has expired, please submit again.', 403);
+                $formular(t('Das Formular ist abgelaufen. Ihr Text ist erhalten – bitte einfach erneut absenden.', 'The form has expired. Your text has been kept – please simply submit again.'), 403);
             }
             // Falle für Programme: das Feld ist für Menschen unsichtbar
             if (($_POST['website'] ?? '') !== '' || time() - (int) ($_SESSION['start'] ?? time()) < MIN_SEKUNDEN) {
-                $formular('Bitte prüfen Sie Ihre Eingaben und senden Sie das Formular erneut. / Please check your input and try again.');
+                $formular(t('Bitte prüfen Sie Ihre Eingaben und senden Sie das Formular erneut.', 'Please check your input and submit the form again.'));
             }
             if ($betreff === '' || $beschwerde === '') {
-                $formular('Bitte Betreff und Beschwerde ausfüllen. / Please fill in subject and complaint.');
+                $formular(t('Bitte Betreff und Beschwerde ausfüllen.', 'Please fill in subject and complaint.'));
             }
             if (($_POST['datenschutz'] ?? '') !== 'ja') {
-                $formular('Bitte bestätigen Sie die Datenschutzerklärung. / Please accept the privacy policy.');
+                $formular(t('Bitte bestätigen Sie die Datenschutzerklärung.', 'Please accept the privacy policy.'));
             }
             if (!mensch_geprueft()) {
-                $formular('Die Sicherheitsprüfung ist fehlgeschlagen. Ihr Text ist erhalten – bitte erneut absenden. / The security check failed, please submit again.');
+                $formular(t('Die Sicherheitsprüfung ist fehlgeschlagen. Ihr Text ist erhalten – bitte erneut absenden.', 'The security check failed. Your text has been kept – please submit again.'));
             }
             if (!einreichen($betreff, $beschwerde)) {
-                $formular('Im Moment gehen sehr viele Beschwerden ein. Bitte versuchen Sie es in einer Stunde erneut. / Too many submissions right now, please try again later.', 429);
+                $formular(t('Im Moment gehen sehr viele Beschwerden ein. Bitte versuchen Sie es in einer Stunde erneut.', 'There are a lot of submissions right now. Please try again in an hour.'), 429);
             }
             sitzung_beenden();
-            weiter('/danke');
+            weiter(url('/danke'));
 
         case 'GET /farbe.css':
             // Akzentfarbe – als Datei, weil die CSP keine Inline-Styles erlaubt
@@ -65,7 +65,7 @@ try {
             }
             $datei = $daten ? null : inhalt_datei('logo.png');
             if (!$daten && !$datei) {
-                seite('fehler', ['meldung' => 'Seite nicht gefunden. / Page not found.'], 404);
+                seite('fehler', ['meldung' => t('Seite nicht gefunden.', 'Page not found.')], 404);
             }
             header('Content-Type: image/png');
             header('X-Content-Type-Options: nosniff');
@@ -83,10 +83,10 @@ try {
             seite('anonymitaet');
 
         default:
-            seite('fehler', ['meldung' => 'Seite nicht gefunden. / Page not found.'], 404);
+            seite('fehler', ['meldung' => t('Seite nicht gefunden.', 'Page not found.')], 404);
     }
 } catch (Throwable $e) {
     // Ins Fehlerprotokoll nur die Meldung – nie Eingaben oder Anfragedaten
     error_log('Beschwerdeportal extern: ' . get_class($e) . ': ' . $e->getMessage());
-    seite('fehler', ['meldung' => 'Die Beschwerde konnte gerade nicht gespeichert werden. Bitte versuchen Sie es später erneut. / Your complaint could not be saved, please try again later.'], 503);
+    seite('fehler', ['meldung' => t('Die Beschwerde konnte gerade nicht gespeichert werden. Bitte versuchen Sie es später erneut.', 'Your complaint could not be saved right now. Please try again later.')], 503);
 }

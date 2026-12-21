@@ -1,6 +1,6 @@
-<?php $logo = logo_url(); $farbe = akzent(); ?>
+<?php $logo = logo_url(); $farbe = akzent(); $hier = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'; ?>
 <!DOCTYPE html>
-<html lang="de">
+<html lang="<?= e(sprache()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,22 +8,27 @@
     <meta name="referrer" content="no-referrer">
     <meta name="color-scheme" content="light dark">
     <title><?= e(app_name()) ?></title>
-    <link rel="stylesheet" href="/assets/extern.css?v=3">
+    <link rel="stylesheet" href="/assets/extern.css?v=4">
     <?php if ($farbe): ?><link rel="stylesheet" href="/farbe.css?v=<?= e(substr(md5($farbe), 0, 8)) ?>"><?php endif; ?>
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 </head>
 <body>
 <header class="kopf">
     <div class="kopf-innen">
-        <a class="marke" href="/"><?php if ($logo): ?><img src="<?= e($logo) ?>" alt="" height="36"><?php endif; ?><span><?= e(app_name()) ?></span></a>
+        <a class="marke" href="<?= e(url('/')) ?>"><?php if ($logo): ?><img src="<?= e($logo) ?>" alt="" height="36"><?php endif; ?><span><?= e(app_name()) ?></span></a>
+        <nav class="sprachen" aria-label="<?= e(t('Sprache', 'Language')) ?>">
+            <?php foreach (SPRACHEN as $code => $name): ?>
+                <a href="<?= e(url($hier, $code)) ?>" lang="<?= e($code) ?>" hreflang="<?= e($code) ?>"<?= $code === sprache() ? ' aria-current="true"' : '' ?>><?= e($name) ?></a>
+            <?php endforeach; ?>
+        </nav>
     </div>
 </header>
 <main class="seite">
     <?= $inhalt ?>
 </main>
 <footer class="fuss">
-    <a href="/datenschutz">Datenschutzerklärung <span class="en">/ privacy policy</span></a>
-    <a href="/anonymitaet">Was bedeutet anonym? <span class="en">/ anonymity</span></a>
+    <a href="<?= e(url('/datenschutz')) ?>"><?= e(t('Datenschutzerklärung', 'Privacy policy')) ?></a>
+    <a href="<?= e(url('/anonymitaet')) ?>"><?= e(t('Was bedeutet anonym?', 'What does anonymous mean?')) ?></a>
 </footer>
 </body>
 </html>

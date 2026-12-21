@@ -8,9 +8,8 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 ### Geändert
 - Design angelehnt an das Besucherbuch: Seitenleiste in der Hausfarbe, schlichte weiße Karten auf hellgrauem Grund,
   Schrift Calibri, auf dem Handy mit Kopfzeile und Leiste unten. Formular und interner Bereich sehen gleich aus.
-- Texte im Formular wieder wie im ursprünglichen Portal, zweisprachig (Deutsch/Englisch): Info-Kasten,
-  „Betreff / subject“, „Beschwerde / complaint“, „Absenden / Submit“, Einwilligung zur Datenschutzerklärung,
-  Erklärung „Was bedeutet anonym?“.
+- Texte im Formular wieder wie im ursprünglichen Portal: Info-Kasten, „Betreff“, „Beschwerde“, „Absenden“,
+  Einwilligung zur Datenschutzerklärung, Erklärung „Was bedeutet anonym?“.
 - Bestehende Administratoren erhalten beim Update automatisch die Rolle „Administrator“, alle anderen „Mitglied“.
 - Übersicht der Beschwerden als übersichtliche Liste mit Filtern (Ungelesen, Mir zugewiesen, Ohne Zuständigkeit)
   und Suche nach Betreff oder Nummer.
@@ -25,6 +24,9 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
   Docker-Volume. Bestehende Installationen zieht `./deploy.sh` beim nächsten Update automatisch um.
 
 ### Neu
+- Formular auf **Deutsch und Englisch** mit Umschalter oben rechts. Ohne Auswahl gilt die Sprache des Browsers;
+  die Wahl bleibt über alle Seiten erhalten, ohne zusätzliches Cookie. Eigene englische Datenschutzerklärung
+  optional als `inhalte/datenschutz.en.html` (sonst gilt die deutsche bzw. der mitgelieferte englische Text).
 - Drei Rollen im internen Bereich: **Mitglied** (Beschwerden bearbeiten), **Einstellungen** (zusätzlich
   E-Mail, Logo und Farbe) und **Administrator** (zusätzlich Mitglieder und Protokoll).
 - Seite **Einstellungen**: Mailserver mit Testmail, Logo hochladen (PNG, JPG oder WebP, wird verkleinert und neu

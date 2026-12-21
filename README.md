@@ -275,13 +275,17 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 ## Eigene Inhalte
 
 Optional im Ordner `inhalte/` (nicht in Git, schreibgeschützt eingebunden, ohne Neustart wirksam):
-`logo.png`, `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt) und `anleitung.pdf`
+`logo.png`, `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt, auf Englisch optional
+`datenschutz.en.html`) und `anleitung.pdf`
 (Anwenderdokumentation unter „Hilfe“). Logo und Anleitung eines älteren Portals können direkt dorthin kopiert werden.
 
 Logo und Hausfarbe lassen sich am einfachsten unter **Einstellungen** in der Oberfläche setzen; sie liegen dann in
 der Datenbank (und damit in den Sicherungen) und gelten sofort für Formular und internen Bereich. Ohne Eintrag dort
 gelten `inhalte/logo.png` und `AKZENT_FARBE=#rrggbb` aus der `.env` (danach `./deploy.sh`). Hell- und
 Dunkelmodus folgen der Einstellung des Geräts.
+
+Das Formular gibt es auf Deutsch und Englisch (Umschalter oben rechts). Ohne Auswahl richtet es sich nach der
+Spracheinstellung des Browsers; die Auswahl wird nur im Link mitgegeben (`?sprache=en`), nicht gespeichert.
 
 ---
 

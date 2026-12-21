@@ -50,12 +50,16 @@ h2 { font-size: 18px; margin: 22px 0 8px; }
 p { margin: 0 0 10px; }
 [hidden] { display: none !important; }
 .i { width: 20px; height: 20px; flex: none; }
-.en { color: var(--leise); font-weight: 400; }
 .klein { font-size: 14px; }
 
 /* ---------- Rahmen ---------- */
 .kopf { background: var(--nacht); color: #fff; }
-.kopf-innen { max-width: 760px; margin: 0 auto; padding: 14px 16px; }
+.kopf-innen { max-width: 760px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sprachen { display: flex; gap: 4px; font-size: 14px; }
+.sprachen a { color: #fff; text-decoration: none; padding: 6px 10px; border-radius: 6px; border: 1px solid rgb(255 255 255 / .35); min-height: 32px; display: inline-flex; align-items: center; }
+.sprachen a:hover { background: rgb(255 255 255 / .12); }
+.sprachen a[aria-current] { background: #fff; color: var(--nacht); border-color: #fff; font-weight: 700; }
+.sprachen a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .marke { color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; min-height: 40px; }
 .marke img { display: block; height: 36px; width: auto; max-width: 220px; object-fit: contain; }
 .marke img + span { border-left: 1px solid rgb(255 255 255 / .4); padding-left: 12px; }
@@ -70,7 +74,6 @@ p { margin: 0 0 10px; }
 .meldung { padding: 10px 14px; border-radius: var(--r); font-weight: 600; margin: 0 0 16px; }
 .meldung.fehler { background: var(--fehler-bg); color: var(--fehler); }
 .meldung.ok { background: var(--ok-bg); color: var(--ok); }
-.meldung .en { color: inherit; opacity: .85; }
 
 /* ---------- Formular ---------- */
 .formular { display: grid; gap: 18px; }
@@ -89,7 +92,6 @@ textarea { resize: vertical; line-height: 1.45; min-height: 260px; }
 input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
 input[type=checkbox] { width: 20px; min-height: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--akzent); flex: none; }
 label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
-label.check .en { display: block; }
 .falle { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 fieldset.mensch { display: grid; gap: 10px; }
 .frage { font-weight: 600; }
@@ -107,7 +109,6 @@ fieldset.mensch { display: grid; gap: 10px; }
        border-radius: 8px; border: 1px solid var(--linie); background: var(--panel); color: var(--ink);
        font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .btn:hover { border-color: var(--ink); }
-.btn .en { color: inherit; opacity: .8; }
 .btn.primaer { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-ink); min-height: 50px; padding: 0 28px; font-size: 17px; }
 .btn.primaer:hover { background: var(--akzent-dunkel); border-color: var(--akzent-dunkel); }
 .btn:disabled { opacity: .7; cursor: progress; }

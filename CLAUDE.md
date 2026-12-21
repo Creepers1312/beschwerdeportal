@@ -55,7 +55,9 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
 ## Gestaltung
 - Design angelehnt an das Besucherbuch: Seitenleiste `.seite` in der Akzentfarbe, mobil `.oben` + `.tabbar`,
   Bausteine `.karte`, `.btn.primaer`, `table.liste.stack`, `.tabs`, `.chip`, `.zweispaltig`, extern `.kopf`.
-  Formulartexte extern zweisprachig wie im ursprünglichen Portal („Betreff / subject“ …).
+  Formulartexte extern wie im ursprünglichen Portal, auf Deutsch und Englisch: `t('deutsch', 'english')`, Links über
+  `url('/pfad')` (hängt `?sprache=` an, wenn gewählt), Sprache aus `?sprache=`/POST, sonst Accept-Language.
+  Kein Sprach-Cookie (Anonymität). Texte für `pruefung.js` als `data-text-*` am Element `#pruefung`.
 - Ein Gestaltungssystem für beide Teile: CSS-Variablen in `intern/public/assets/app.css` und
   `extern/public/assets/extern.css` (gleiche Werte – bei Änderungen beide anpassen). Intern kein JavaScript (CSP ohne script-src).
 - Symbole als Inline-SVG über `icon('name')` (Liste `ICONS` in `intern/src/helpers.php` bzw. `extern/src/funktionen.php`),
