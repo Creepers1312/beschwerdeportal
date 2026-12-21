@@ -44,6 +44,7 @@ $r->post('/passwort/vergessen', [P::class, 'vergessen'], null);
 $r->get('/passwort/neu', [P::class, 'neuForm'], null);
 $r->post('/passwort/neu', [P::class, 'neu'], null);
 $r->get('/logo.png', [H::class, 'logo'], null);
+$r->get('/symbol.png', [H::class, 'symbol'], null);
 $r->get('/farbe.css', [H::class, 'farbe'], null);
 
 $r->get('/', [B::class, 'index']);
@@ -69,12 +70,20 @@ $r->post('/mitglieder/{id}/einladen', [M::class, 'einladen'], 'admin');
 $r->get('/protokoll', [V::class, 'protokoll'], 'admin');
 
 $r->get('/einstellungen', [E::class, 'index'], 'einstellungen');
+$r->get('/einstellungen/mail', [E::class, 'mailSeite'], 'admin');
 $r->post('/einstellungen/mail', [E::class, 'mail'], 'admin');
 $r->post('/einstellungen/mail/test', [E::class, 'mailTest'], 'admin');
 $r->post('/einstellungen/mail/zuruecksetzen', [E::class, 'mailZuruecksetzen'], 'admin');
 $r->post('/einstellungen/logo', [E::class, 'logo'], 'einstellungen');
 $r->post('/einstellungen/logo/loeschen', [E::class, 'logoLoeschen'], 'einstellungen');
 $r->post('/einstellungen/farbe', [E::class, 'farbe'], 'einstellungen');
+$r->post('/einstellungen/symbol', [E::class, 'symbol'], 'einstellungen');
+$r->post('/einstellungen/symbol/loeschen', [E::class, 'symbolLoeschen'], 'einstellungen');
+$r->get('/einstellungen/erscheinungsbild', [E::class, 'erscheinungsbild'], 'einstellungen');
+$r->get('/einstellungen/datenschutz', [E::class, 'datenschutz'], 'einstellungen');
+$r->get('/einstellungen/sicherungen', [E::class, 'sicherungen'], 'admin');
+$r->post('/einstellungen/sicherungen', [E::class, 'sicherungenSpeichern'], 'admin');
+$r->post('/einstellungen/sicherungen/jetzt', [E::class, 'sicherungJetzt'], 'admin');
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 try {

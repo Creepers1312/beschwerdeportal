@@ -4,6 +4,7 @@
 #   migrate  richtet beim Start die Datenbank ein (Schema, Rollen, Rechte) und beendet sich
 #   intern   Betriebsrat: Anmeldung, Beschwerden lesen und bearbeiten, Mitglieder   (Port INTERN_PORT)
 #   worker   Hintergrund: Mail bei neuen Beschwerden, Löschen nach Aufbewahrungsfrist
+#   sicherung  tägliche Sicherung und „Jetzt sichern“ aus der Oberfläche (in BACKUP_DIR)
 #   extern   öffentliches Formular zum Einreichen                                  (Port EXTERN_PORT)
 #
 # Trennung wie früher mit zwei VirtualHosts – aber jetzt als getrennte Container:
@@ -116,6 +117,10 @@ services:
       PROTOKOLL_TAGE: ${PROTOKOLL_TAGE:-365}
       CHECKMK_UNGELESEN_TAGE: ${CHECKMK_UNGELESEN_TAGE:-7}
       BENACHRICHTIGUNG_ZEITEN: ${BENACHRICHTIGUNG_ZEITEN:-08:00,12:00,16:00}
+      # nur zur Anzeige unter Einstellungen › Sicherungen (öffentliche Schlüssel, Standardwerte)
+      BACKUP_SCHLUESSEL: ${BACKUP_SCHLUESSEL:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_ZEIT: ${BACKUP_ZEIT:-02:30}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-25}
       MAIL_SICHERHEIT: ${MAIL_SICHERHEIT:-auto}
@@ -153,6 +158,33 @@ services:
       retries: 3
       start_period: 30s
     networks: [db-intern, intern]
+
+  sicherung:
+    build: { context: ., dockerfile: docker/Dockerfile, target: sicherung }
+    image: ${COMPOSE_PROJECT_NAME:-beschwerdeportal}-sicherung:latest
+    restart: unless-stopped
+    logging: *logging
+    <<: *hardening
+    init: true
+    # Läuft als Besitzer des Sicherungsordners (setzt deploy.sh), damit die Dateien auf dem Server lesbar bleiben
+    user: "${SICHERUNG_UID:-33}:${SICHERUNG_GID:-33}"
+    deploy:
+      resources:
+        limits: { memory: 256m, cpus: "0.5" }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      <<: *db-env
+      # Eigentümer-Rolle wie migrate (pg_dump liest alles); kein privater Schlüssel der Beschwerden
+      DB_USER: ${DB_USER:-beschwerdeportal}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+      SICHERUNG_PRAEFIX: ${SICHERUNG_PRAEFIX:-${COMPOSE_PROJECT_NAME:-beschwerdeportal}}
+      BACKUP_SCHLUESSEL: ${BACKUP_SCHLUESSEL:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_ZEIT: ${BACKUP_ZEIT:-02:30}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/sicherungen
+    networks: [db-intern]
 
   extern:
     build: { context: ., dockerfile: docker/Dockerfile, target: extern }

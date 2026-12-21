@@ -172,8 +172,14 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   ok(await pb.locator('a.fall', { hasText: betreff.zwei }).evaluate(a => a.closest('tr').classList.contains('ungelesen')), 'Mitglied sieht die Beschwerde als ungelesen');
   ok((await pb.goto(INT + '/mitglieder')).status() === 403, 'Rolle Einstellungen: Mitgliederverwaltung gesperrt (403)');
   ok((await pb.goto(INT + '/einstellungen')).status() === 200, 'Rolle Einstellungen: Einstellungen erreichbar');
+  ok(await pb.locator('a.kachel', { hasText: 'Erscheinungsbild' }).count() === 1 && await pb.locator('a.kachel', { hasText: 'Sicherungen' }).count() === 0,
+    'Rolle Einstellungen: Kachel Erscheinungsbild, keine Kachel Sicherungen');
+  ok((await pb.goto(INT + '/einstellungen/sicherungen')).status() === 403 && (await pb.goto(INT + '/einstellungen/mail')).status() === 403,
+    'Rolle Einstellungen: Sicherungen und Mailserver gesperrt (403)');
   {
-    const tok = await pb.locator('#logo input[name=_csrf]').inputValue();
+    await pb.goto(INT + '/einstellungen/erscheinungsbild');
+    const tok = await pb.locator('#logo input[name=_csrf]').first().inputValue();
+    ok((await pb.request.post(INT + '/einstellungen/sicherungen/jetzt', { form: { _csrf: tok }, maxRedirects: 0 })).status() === 403, 'Rolle Einstellungen: „Jetzt sichern“ gesperrt (403)');
     const r = await pb.request.post(INT + '/einstellungen/mail', { form: { _csrf: tok, host: 'mail.angreifer.example', port: '25', sicherheit: 'keine' }, maxRedirects: 0 });
     ok(r.status() === 403 && !(await pb.locator('#host').count()), 'Rolle Einstellungen: Mailserver nur für Administratoren (403)');
   }
@@ -188,7 +194,10 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
 
   // Einstellungen: Logo, Farbe, E-Mail (danach wieder zurückgesetzt)
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-  await pi.goto(INT + '/einstellungen');
+  await pi.goto(INT + '/einstellungen'); await bild(pi, 'intern-einstellungen');
+  ok(await pi.locator('a.kachel').count() >= 7, 'Einstellungen: Übersicht mit Kacheln');
+  await pi.click('a.kachel:has-text("Erscheinungsbild")');
+  ok(pi.url().endsWith('/einstellungen/erscheinungsbild'), 'Kachel öffnet die Seite');
   await pi.setInputFiles('#logo-datei', { name: 'logo.png', mimeType: 'image/png', buffer: png });
   await pi.click('button:has-text("Hochladen")');
   ok((await pi.locator('.meldung.ok').innerText()).includes('Logo gespeichert'), 'Logo hochgeladen');
@@ -197,8 +206,18 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   ok(await pi.locator('.meldung.fehler').isVisible(), 'Datei ohne gültiges Bild abgelehnt');
   const logoExtern = await pe.request.get(EXT + '/logo.png');
   ok(logoExtern.status() === 200 && logoExtern.headers()['content-type'] === 'image/png', 'Logo im Formular ausgeliefert');
+  await pi.setInputFiles('#symbol-datei', { name: 'symbol.png', mimeType: 'image/png', buffer: png });
+  await pi.click('#symbol button:has-text("Hochladen")');
+  ok((await pi.locator('.meldung.ok').innerText()).includes('Web-Symbol gespeichert'), 'Web-Symbol hochgeladen');
+  ok((await pi.locator('link[rel=icon]').getAttribute('href')).startsWith('/symbol.png?v='), 'Web-Symbol im internen Bereich eingebunden');
+  {
+    const seite = await (await pe.request.get(EXT + '/')).text();
+    const s = await pe.request.get(EXT + '/symbol.png');
+    ok(seite.includes('href="/symbol.png?v=') && s.status() === 200 && s.headers()['content-type'] === 'image/png', 'Web-Symbol im Formular ausgeliefert');
+  }
   await pi.fill('#farbe-wert', '#7a1f5c'); await pi.click('#farbe button.btn.primaer');
   ok((await (await pe.request.get(EXT + '/farbe.css?v=' + T)).text()).includes('#7a1f5c'), 'Akzentfarbe im Formular übernommen');
+  await pi.goto(INT + '/einstellungen/mail');
   await pi.fill('#host', 'mail.example.test'); await pi.fill('#port', '587'); await pi.selectOption('#sicherheit', 'starttls');
   await pi.click('#mail button.btn.primaer');
   ok((await pi.locator('.meldung.ok').innerText()).includes('E-Mail-Einstellungen gespeichert'), 'E-Mail-Einstellungen gespeichert');
@@ -208,9 +227,32 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   await pi.fill('#host', 'mail2.example.test'); await pi.click('#mail button.btn.primaer');
   ok(!(await pi.getAttribute('#smtp_passwort', 'placeholder')).includes('gespeichert'), 'anderer Mailserver: altes Passwort wird nicht mitgeschickt');
   await pi.click('button:has-text("Werte aus der .env verwenden")');
+  await pi.goto(INT + '/einstellungen/erscheinungsbild');
   await pi.click('#farbe button:has-text("Standard")');
+  await pi.click('button:has-text("Web-Symbol entfernen")');
   await pi.click('button:has-text("Logo entfernen")');
   ok((await pi.locator('.meldung.ok').innerText()).includes('Logo entfernt'), 'Einstellungen zurückgesetzt');
+  ok((await pi.locator('link[rel=icon]').getAttribute('href')) === '/assets/icon.svg', 'Web-Symbol zurückgesetzt');
+
+  // Sicherungen: Zeitplan speichern, „Jetzt sichern“ – der Dienst „sicherung“ legt die Datei an und meldet sie
+  await pi.goto(INT + '/einstellungen/sicherungen');
+  const altZeit = await pi.inputValue('#zeit'), altAnzahl = await pi.inputValue('#aufheben');
+  await pi.locator('#aufheben').evaluate(e => e.removeAttribute('min'));  // Prüfung im Browser umgehen: der Server muss ablehnen
+  await pi.fill('#aufheben', '1'); await pi.click('#zeitplan button.btn.primaer');
+  ok(await pi.locator('.meldung.fehler').isVisible(), 'Sicherungen: zu wenige aufheben abgelehnt');
+  await pi.fill('#zeit', '03:15'); await pi.fill('#aufheben', '10'); await pi.click('#zeitplan button.btn.primaer');
+  ok((await pi.locator('.meldung.ok').innerText()).includes('Zeitplan gespeichert') && await pi.inputValue('#zeit') === '03:15', 'Sicherungen: Zeitplan gespeichert');
+  await pi.fill('#zeit', altZeit); await pi.fill('#aufheben', altAnzahl); await pi.click('#zeitplan button.btn.primaer');
+  const vorher = await pi.locator('table.liste tbody tr').count();
+  await pi.click('button:has-text("Jetzt sichern")');
+  ok((await pi.locator('.meldung.ok').innerText()).includes('Sicherung angefordert'), 'Sicherung angefordert');
+  let angelegt = false;
+  for (let i = 0; i < 30 && !angelegt; i++) {
+    await pi.waitForTimeout(3000); await pi.goto(INT + '/einstellungen/sicherungen');
+    angelegt = await pi.locator('table.liste tbody tr').count() > vorher && await pi.locator('table.liste tbody tr').first().innerText().then(t => t.includes('über die Oberfläche'));
+  }
+  ok(angelegt, 'Sicherung über die Oberfläche angelegt und gelistet');
+  await bild(pi, 'intern-sicherungen');
 
   // Aufräumen: übrige Testbeschwerden abschließen und löschen (das deaktivierte Testmitglied bleibt)
   for (const b of [betreff.zwei, betreff.drei]) {

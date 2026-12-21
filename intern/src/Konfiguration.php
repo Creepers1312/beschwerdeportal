@@ -40,6 +40,12 @@ final class Konfiguration
         return self::alle()[$name] ?? null;
     }
 
+    /** Werte neu aus der Datenbank lesen (Dauerdienste). */
+    public static function neuLaden(): void
+    {
+        self::$werte = null;
+    }
+
     public static function setzen(string $name, ?string $wert): void
     {
         if ($wert === null) {

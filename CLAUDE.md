@@ -23,9 +23,10 @@ Entscheidungen oder Konventionen hier ergänzen (im selben PR wie die Änderung)
 extern/   öffentliches Formular, eigenständig (src/funktionen.php, public/index.php, templates/)
 intern/   Betriebsrat: public/index.php (Routen), src/Core (Db, Router, Auth, View, Bytes), src/Controller,
           src/Krypto.php (sealed box), Beschwerden, Mitglieder, PasswortLink, Anmeldeschutz, Mailer (PHPMailer)
-          bin/: migrate (als Eigentümer), worker (Mails, Löschfrist), create-admin, mail-test, checkmk, import-alt, schluessel
+          bin/: migrate (als Eigentümer), worker (Mails, Löschfrist), sicherung (Dienst „sicherung“), create-admin,
+          mail-test, checkmk, import-alt, schluessel
 db/migrations/  SQL, eingespielt von bin/migrate.php (Tabelle schema_migration); Rollen/Rechte gleicht migrate bei jedem Start ab
-docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-data), php.ini
+docker/   Dockerfile mit Zielen `intern`, `extern` und `sicherung` (intern + pg_dump 17 + age), Apache (Port 8080, www-data), php.ini
 ```
 
 ## Sicherheitsmodell (nicht aufweichen)
@@ -34,11 +35,12 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
   `INHALT_SCHLUESSEL` nur im Dienst `intern` (worker bekommt ihn leer). Neue vertrauliche Felder ebenso verschlüsseln.
   deploy.sh erzeugt das Paar mit `openssl genpkey -algorithm X25519` (kompatibel zu libsodium).
 - **Rollen:** `<DB_USER>` = Eigentümer/Superuser (nur migrate, Sicherung, Import); `<DB_USER>_intern` DML ohne
-  Schema; `<DB_USER>_extern` nur `EXECUTE` auf `beschwerde_einreichen(bytea, bytea)`, `erscheinungsbild()`, `logo_lesen()`
+  Schema; `<DB_USER>_extern` nur `EXECUTE` auf `beschwerde_einreichen(bytea, bytea)`, `erscheinungsbild()`, `logo_lesen()`, `symbol_lesen()`
   (SECURITY DEFINER, `search_path` fest). Neue Tabellen bekommen die
   Rechte automatisch über `migrate.php` (GRANT … ON ALL TABLES). Einstellungen, die extern nicht beeinflussen darf,
   stehen in Tabelle `einstellung` (von migrate aus der .env gesetzt, intern nur lesend). In der Oberfläche
-  änderbare Werte (`mail.*`, `farbe`) stehen in `konfiguration` (`App\Konfiguration`), das Logo in `bild`.
+  änderbare Werte (`mail.*`, `farbe`, `sicherung.*`) stehen in `konfiguration` (`App\Konfiguration`), Logo und
+  Web-Symbol in `bild` (`App\Logo`, Art `logo`/`symbol`).
   SMTP-Passwort mit `sodium_crypto_secretbox`, Schlüssel aus `APP_KEY` (intern und worker, nicht extern).
 - **Benutzerrollen** (`mitglied.rolle`): `mitglied` < `einstellungen` < `admin` (`Auth::ROLLEN`, `Auth::darf()`,
   dritter Parameter der Route = Mindestrolle). Mindestens ein aktiver Administrator bleibt. Mailserver nur `admin`
@@ -57,8 +59,18 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
   den Ordner an und zieht ein altes Volume `<projekt>_db-data` einmalig um. `docker compose down -v` löscht die Daten nicht.
 - Container: `read_only`, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp` (Apache-Laufzeit, Sessions).
 - Protokoll und Checkmk enthalten nie Inhalte.
+- **Sicherungen:** Dienst `sicherung` (Eigentümer-Rolle, nur Netz db-intern, kein `INHALT_SCHLUESSEL`, läuft als
+  Besitzer von `BACKUP_DIR` – `SICHERUNG_UID/GID/PRAEFIX` setzt deploy.sh in die .env). Nur dort ist `proc_open`
+  erlaubt (`docker/php-sicherung.ini`). Er meldet die Dateien in Tabelle `sicherung` (intern nur lesend), Zeitplan/
+  Anzahl/„Jetzt sichern“ über `konfiguration` (`App\Sicherungen`). Dateinamen wie `./deploy.sh backup`
+  (`<projekt>_JJJJ-MM-TT_HHMMSS_<notiz>.sql.gz[.age]`), Zurückspielen nur mit `./deploy.sh restore`. Löschen aus der
+  Oberfläche gibt es bewusst nicht; mindestens 3 tägliche Sicherungen bleiben.
 
 ## Gestaltung
+- Einstellungen = Übersicht mit Kacheln (`.gruppe`, `.kacheln`, `a.kachel`, `.kachel.warn`) wie die Verwaltung im
+  Besucherbuch; jede Kachel eine eigene Seite mit Zurück-Link (`.zurueck`). Neue Verwaltungspunkte dort als Kachel.
+- Mails (`App\Mailer::senden`): Tabellenlayout mit Inline-Styles (nur in Mails erlaubt), Logo als `cid:logo`,
+  Hausfarbe, Kennzeichen `$marke`, nie Inhalte von Beschwerden.
 - Design angelehnt an das Besucherbuch: Seitenleiste `.seite` in der Akzentfarbe, mobil `.oben` + `.tabbar`,
   Bausteine `.karte`, `.btn.primaer`, `table.liste.stack`, `.tabs`, `.chip`, `.zweispaltig`, extern `.kopf`.
   Formulartexte extern wie im ursprünglichen Portal, auf Deutsch und Englisch: `t('deutsch', 'english')`, Links über
@@ -82,6 +94,8 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
 - Playwright-Ablauf: einreichen (ungültige Prüfung, ohne JavaScript, Fallenfeld, Erfolg), Anmeldung, übernehmen, kommentieren,
   abschließen, löschen, Mitglied einladen, Link einlösen, Rechte (403), CSRF (403), Passwortwechsel, Deaktivierung.
 - Rollen mit `psql` prüfen (extern: jede Tabelle „permission denied“).
+- Sicherungen testen: „Jetzt sichern“ in der Oberfläche (e2e wartet bis 90 s auf die Datei), Verschlüsselung mit einem
+  Schlüssel aus `docker compose exec sicherung age-keygen` und Entschlüsseln per `age -d`.
 - Checkmk: `./deploy.sh checkmk` – 11 Dienste, keine `@`, keine Messwerte bei „Beschwerden“/„Einreichungen“ (auch in der CI).
   „Web“/„Formular“ prüft deploy.sh mit curl im Container (PHP hat `allow_url_fopen = Off`).
 - Angriffstests: nikto (git clone), sqlmap (pip), trivy als Image `mirror.gcr.io/aquasec/trivy` (ghcr.io ist gesperrt).

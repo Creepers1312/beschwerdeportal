@@ -5,6 +5,19 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Einstellungen als Übersicht mit Kacheln**, gruppiert nach „Konten und Zugriff“ und „System“, jede Kachel mit dem
+  aktuellen Stand (z. B. „2 aktiv“, „Letzte: 21.12. 02:30 · 12 vorhanden“). Mitglieder und Protokoll sind jetzt
+  Kacheln der Einstellungen statt eigener Menüpunkte; E-Mail-Versand, Erscheinungsbild und Datenschutz haben eigene Seiten.
+- **Sicherungen in der Oberfläche:** neuer Dienst `sicherung` sichert täglich zur eingestellten Uhrzeit, löscht alte
+  tägliche Sicherungen und legt auf Knopfdruck („Jetzt sichern“) eine an. Uhrzeit und Anzahl unter
+  Einstellungen › Sicherungen (nur Administratoren), dazu die Liste aller Sicherungen. Verschlüsselt wie bisher mit
+  `BACKUP_SCHLUESSEL`. Der cron-Eintrag `./deploy.sh backup taeglich` ist nicht mehr nötig.
+- **Web-Symbol (Favicon)** lässt sich unter Einstellungen › Erscheinungsbild hochladen (oder `inhalte/symbol.png`)
+  und gilt für den internen Bereich und das Formular.
+- **Schönere Mails:** mit Logo, Hausfarbe, Kennzeichen („Neue Beschwerde“, „Einladung“ …), großem Knopf und dem
+  Hinweis, dass Mails nie Inhalte von Beschwerden enthalten.
+
 ### Sicherheit (Ergebnis der Sicherheitsprüfung)
 - **Mailserver nur noch für Administratoren.** Bisher konnte die Rolle „Einstellungen“ den Mailserver umlenken und
   so über „Passwort vergessen“ fremde Konten übernehmen oder das gespeicherte SMTP-Passwort abgreifen. Zusätzlich wird

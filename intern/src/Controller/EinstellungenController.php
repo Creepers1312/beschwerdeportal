@@ -10,26 +10,125 @@ use App\Core\View;
 use App\Konfiguration;
 use App\Logo;
 use App\Mailer;
+use App\Sicherungen;
 
 /**
- * Erscheinungsbild (Rolle „Einstellungen“) und E-Mail-Versand (nur Administratoren: über den Mailserver laufen auch
- * die Links für „Passwort vergessen“ – wer ihn umlenkt, könnte sonst fremde Konten übernehmen).
+ * Einstellungen: Übersicht mit Kacheln und je eine Seite für E-Mail-Versand, Sicherungen, Erscheinungsbild und
+ * Datenschutz. Erscheinungsbild ab Rolle „Einstellungen“; Mailserver und Sicherungen nur Administratoren (über den
+ * Mailserver laufen die Links für „Passwort vergessen“ – wer ihn umlenkt, könnte sonst fremde Konten übernehmen).
  */
 final class EinstellungenController
 {
     public function index(): void
     {
+        $admin = Auth::admin();
+        $gruppen = [];
+        if ($admin) {
+            $m = Db::one('SELECT count(*) FILTER (WHERE aktiv AND passwort_hash IS NOT NULL) AS aktiv,
+                                 count(*) FILTER (WHERE aktiv AND passwort_hash IS NULL) AS eingeladen FROM mitglied');
+            $fehl = (int) Db::value("SELECT count(*) FROM anmeldeversuch WHERE NOT erfolg AND zeit > now() - interval '24 hours'");
+            $gestoert = Db::all('SELECT name FROM dienst_status WHERE NOT ok ORDER BY name');
+            $gruppen['Konten und Zugriff'] = [
+                ['/mitglieder', 'Mitglieder & Rollen', (int) $m['aktiv'] . ' aktiv' . ($m['eingeladen'] ? ' · ' . (int) $m['eingeladen'] . ' eingeladen' : ''), false],
+                ['/protokoll', 'Anmeldeschutz', match ($fehl) { 0 => 'Keine Fehlversuche in 24 Std.', 1 => '1 Fehlversuch in 24 Std.', default => "$fehl Fehlversuche in 24 Std." }, $fehl >= 30],
+                ['/protokoll', 'Protokoll & Zustand', $gestoert ? 'Fehler: ' . implode(', ', array_column($gestoert, 'name')) : 'Wer hat wann was getan · alle Dienste in Ordnung', (bool) $gestoert],
+            ];
+        }
+        $system = [];
+        if ($admin) {
+            $mail = Konfiguration::mail();
+            $system[] = ['/einstellungen/mail', 'E-Mail-Versand', Mailer::aktiv() ? 'Aktiv · ' . $mail['host'] : 'Aus – es werden keine Mails versendet', !Mailer::aktiv()];
+            $liste = Sicherungen::liste();
+            $dienst = Sicherungen::dienst();
+            $system[] = ['/einstellungen/sicherungen', 'Sicherungen',
+                ($liste ? 'Letzte: ' . fmt_dt($liste[0]['erstellt']) . ' · ' . count($liste) . ' vorhanden' : 'Noch keine Sicherung')
+                . ($dienst && !$dienst['ok'] ? ' · Fehler' : ''),
+                !$liste || ($dienst && !$dienst['ok'])];
+        }
+        $teile = [Logo::info() ? 'Eigenes Logo' : 'Kein Logo', Konfiguration::farbe() ? 'Hausfarbe' : 'Standardfarbe'];
+        if (Logo::info('symbol')) {
+            $teile[] = 'Web-Symbol';
+        }
+        $system[] = ['/einstellungen/erscheinungsbild', 'Erscheinungsbild', implode(' · ', $teile), false];
+        $monate = env_int('AUFBEWAHRUNG_MONATE', 24);
+        $system[] = ['/einstellungen/datenschutz', 'Datenschutz', $monate > 0 ? "Abgeschlossene Beschwerden werden nach $monate Monaten gelöscht" : 'Keine automatische Löschfrist', $monate <= 0];
+        $gruppen['System'] = $system;
+        View::render('einstellungen/index', ['gruppen' => $gruppen], 'Einstellungen');
+    }
+
+    public function mailSeite(): void
+    {
         $mail = Konfiguration::mail();
-        View::render('einstellungen/index', [
+        View::render('einstellungen/mail', [
             'mail' => $mail,
             'mailOberflaeche' => Konfiguration::mailAusOberflaeche(),
             'passwortGespeichert' => $mail['passwort'] !== '',
             'geheim' => Konfiguration::geheimMoeglich(),
+            'zeiten' => (string) env('BENACHRICHTIGUNG_ZEITEN', '08:00,12:00,16:00'),
+        ], 'E-Mail-Versand');
+    }
+
+    public function erscheinungsbild(): void
+    {
+        View::render('einstellungen/erscheinungsbild', [
             'farbe' => Konfiguration::farbe(),
             'farbeEigen' => Konfiguration::get('farbe') !== null,
             'logo' => Logo::url(),
             'logoEigen' => Logo::info() !== null,
-        ], 'Einstellungen');
+            'symbol' => Logo::symbolUrl(),
+            'symbolEigen' => Logo::info('symbol') !== null,
+        ], 'Erscheinungsbild');
+    }
+
+    public function datenschutz(): void
+    {
+        View::render('einstellungen/datenschutz', [
+            'aufbewahrung' => env_int('AUFBEWAHRUNG_MONATE', 24),
+            'protokoll' => max(30, env_int('PROTOKOLL_TAGE', 365)),
+            'zeiten' => (string) env('BENACHRICHTIGUNG_ZEITEN', '08:00,12:00,16:00'),
+            'sitzung' => env_int('SITZUNG_MINUTEN', 30),
+            'sicherungVerschluesselt' => Sicherungen::verschluesselt(),
+        ], 'Datenschutz');
+    }
+
+    // ------------------------------------------------------------ Sicherungen
+
+    public function sicherungen(): void
+    {
+        View::render('einstellungen/sicherungen', [
+            'liste' => Sicherungen::liste(),
+            'dienst' => Sicherungen::dienst(),
+            'zeit' => Sicherungen::zeit(),
+            'aufheben' => Sicherungen::aufheben(),
+            'verschluesselt' => Sicherungen::verschluesselt(),
+            'angefordert' => Sicherungen::angefordert(),
+        ], 'Sicherungen');
+    }
+
+    public function sicherungenSpeichern(): void
+    {
+        $aktiv = ($_POST['aktiv'] ?? '') === '1';
+        $zeit = trim((string) ($_POST['zeit'] ?? ''));
+        $aufheben = (int) ($_POST['aufheben'] ?? 0);
+        if ($aktiv && !Sicherungen::zeitGueltig($zeit)) {
+            flash('fehler', 'Bitte eine Uhrzeit im Format HH:MM angeben.');
+        } elseif ($aufheben < Sicherungen::AUFHEBEN_MIN || $aufheben > Sicherungen::AUFHEBEN_MAX) {
+            flash('fehler', sprintf('Bitte zwischen %d und %d Sicherungen aufheben.', Sicherungen::AUFHEBEN_MIN, Sicherungen::AUFHEBEN_MAX));
+        } else {
+            Konfiguration::setzen('sicherung.zeit', $aktiv ? $zeit : 'aus');
+            Konfiguration::setzen('sicherung.aufheben', (string) $aufheben);
+            Db::log('einstellungen_sicherung', null, null, ['zeit' => $aktiv ? $zeit : 'aus', 'aufheben' => $aufheben]);
+            flash('ok', 'Zeitplan gespeichert.');
+        }
+        redirect('/einstellungen/sicherungen');
+    }
+
+    public function sicherungJetzt(): void
+    {
+        Sicherungen::anfordern();
+        Db::log('sicherung_angefordert');
+        flash('ok', 'Sicherung angefordert – sie erscheint in weniger als einer Minute in der Liste.');
+        redirect('/einstellungen/sicherungen');
     }
 
     public function mail(): void
@@ -52,7 +151,7 @@ final class EinstellungenController
         }
         if ($fehler) {
             flash('fehler', $fehler);
-            redirect('/einstellungen');
+            redirect('/einstellungen/mail');
         }
         Db::transaction(function () use ($host, $port, $sicherheit, $user, $from, $passwort): void {
             $alt = Konfiguration::mail();
@@ -77,7 +176,7 @@ final class EinstellungenController
         });
         Db::log('einstellungen_mail', null, null, ['host' => $host, 'port' => $port]);
         flash('ok', 'E-Mail-Einstellungen gespeichert. Mit „Testmail senden“ prüfen.');
-        redirect('/einstellungen');
+        redirect('/einstellungen/mail');
     }
 
     public function mailZuruecksetzen(): void
@@ -87,39 +186,61 @@ final class EinstellungenController
         }
         Db::log('einstellungen_mail_env');
         flash('ok', 'E-Mail-Versand nutzt wieder die Werte aus der .env.');
-        redirect('/einstellungen');
+        redirect('/einstellungen/mail');
     }
 
     public function mailTest(): void
     {
         $an = (string) Auth::user()['email'];
         try {
-            Mailer::senden($an, 'Testmail – ' . app_name(), 'Testmail', 'Der Mailversand des ' . app_name() . ' funktioniert.', 'Portal öffnen', app_url('/'));
+            Mailer::senden($an, 'Testmail – ' . app_name(), 'Der Mailversand funktioniert',
+                'Diese Testmail wurde unter Einstellungen › E-Mail angefordert. Benachrichtigungen über neue Beschwerden, Einladungen und „Passwort vergessen“ kommen so an.',
+                'Portal öffnen', app_url('/'), 'Testmail');
             flash('ok', "Testmail an $an versendet.");
         } catch (\Throwable $e) {
             flash('fehler', 'Versand fehlgeschlagen: ' . mb_substr($e->getMessage(), 0, 200));
         }
-        redirect('/einstellungen');
+        redirect('/einstellungen/mail');
     }
 
     public function logo(): void
     {
-        $fehler = Logo::speichern($_FILES['logo'] ?? []);
-        if ($fehler) {
-            flash('fehler', $fehler);
-        } else {
-            Db::log('einstellungen_logo');
-            flash('ok', 'Logo gespeichert.');
-        }
-        redirect('/einstellungen');
+        $this->bildSpeichern('logo', 'Logo');
     }
 
     public function logoLoeschen(): void
     {
-        Logo::loeschen();
-        Db::log('einstellungen_logo_entfernt');
-        flash('ok', 'Logo entfernt.');
-        redirect('/einstellungen');
+        $this->bildLoeschen('logo', 'Logo');
+    }
+
+    public function symbol(): void
+    {
+        $this->bildSpeichern('symbol', 'Web-Symbol');
+    }
+
+    public function symbolLoeschen(): void
+    {
+        $this->bildLoeschen('symbol', 'Web-Symbol');
+    }
+
+    private function bildSpeichern(string $art, string $name): void
+    {
+        $fehler = Logo::speichern($_FILES[$art] ?? [], $art);
+        if ($fehler) {
+            flash('fehler', $fehler);
+        } else {
+            Db::log('einstellungen_' . $art);
+            flash('ok', "$name gespeichert.");
+        }
+        redirect('/einstellungen/erscheinungsbild');
+    }
+
+    private function bildLoeschen(string $art, string $name): void
+    {
+        Logo::loeschen($art);
+        Db::log('einstellungen_' . $art . '_entfernt');
+        flash('ok', "$name entfernt.");
+        redirect('/einstellungen/erscheinungsbild');
     }
 
     public function farbe(): void
@@ -135,6 +256,6 @@ final class EinstellungenController
             flash('ok', 'Farbe gespeichert.');
         }
         Db::log('einstellungen_farbe', null, null, ['farbe' => Konfiguration::get('farbe')]);
-        redirect('/einstellungen');
+        redirect('/einstellungen/erscheinungsbild');
     }
 }

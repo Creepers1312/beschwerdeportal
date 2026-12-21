@@ -64,12 +64,15 @@ try {
             exit;
 
         case 'GET /logo.png':
+        case 'GET /symbol.png':
+            // Logo bzw. Web-Symbol: nur über die Funktionen logo_lesen()/symbol_lesen() (keine Tabellenrechte)
+            $art = $pfad === '/logo.png' ? 'logo' : 'symbol';
             $daten = null;
-            if (erscheinungsbild()['logo_version']) {
-                $daten = db()->query('SELECT logo_lesen()')->fetchColumn();
+            if (erscheinungsbild()[$art . '_version']) {
+                $daten = db()->query($art === 'logo' ? 'SELECT logo_lesen()' : 'SELECT symbol_lesen()')->fetchColumn();
                 $daten = is_resource($daten) ? stream_get_contents($daten) : $daten;
             }
-            $datei = $daten ? null : inhalt_datei('logo.png');
+            $datei = $daten ? null : inhalt_datei($art . '.png');
             if (!$daten && !$datei) {
                 seite('fehler', ['meldung' => t('Seite nicht gefunden.', 'Page not found.')], 404);
             }

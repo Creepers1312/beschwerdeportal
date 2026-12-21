@@ -248,16 +248,20 @@ function icon(string $name, string $klasse = 'i'): string
  * Akzentfarbe und Logo aus den Einstellungen des internen Bereichs. Die Rolle extern liest dafür keine
  * Tabelle, sondern ruft nur die Funktion erscheinungsbild() auf. Ohne Datenbank: Werte aus der .env.
  *
- * @return array{farbe: ?string, logo_version: ?int}
+ * @return array{farbe: ?string, logo_version: ?int, symbol_version: ?int}
  */
 function erscheinungsbild(): array
 {
     static $e = null;
     if ($e === null) {
-        $e = ['farbe' => null, 'logo_version' => null];
+        $e = ['farbe' => null, 'logo_version' => null, 'symbol_version' => null];
         try {
-            $z = db()->query('SELECT farbe, logo_version FROM erscheinungsbild()')->fetch(PDO::FETCH_ASSOC) ?: [];
-            $e = ['farbe' => $z['farbe'] ?? null, 'logo_version' => isset($z['logo_version']) ? (int) $z['logo_version'] : null];
+            $z = db()->query('SELECT farbe, logo_version, symbol_version FROM erscheinungsbild()')->fetch(PDO::FETCH_ASSOC) ?: [];
+            $e = [
+                'farbe' => $z['farbe'] ?? null,
+                'logo_version' => isset($z['logo_version']) ? (int) $z['logo_version'] : null,
+                'symbol_version' => isset($z['symbol_version']) ? (int) $z['symbol_version'] : null,
+            ];
         } catch (Throwable $ex) {
             error_log('Beschwerdeportal extern: Erscheinungsbild nicht lesbar: ' . $ex->getMessage());
         }
@@ -282,4 +286,11 @@ function logo_url(): ?string
 {
     $v = erscheinungsbild()['logo_version'];
     return $v ? '/logo.png?v=' . $v : (inhalt_datei('logo.png') ? '/logo.png' : null);
+}
+
+/** Web-Symbol für den Browser-Tab: aus den Einstellungen, sonst inhalte/symbol.png, sonst das mitgelieferte. */
+function symbol_url(): string
+{
+    $v = erscheinungsbild()['symbol_version'];
+    return $v ? '/symbol.png?v=' . $v : (inhalt_datei('symbol.png') ? '/symbol.png' : '/assets/icon.svg');
 }

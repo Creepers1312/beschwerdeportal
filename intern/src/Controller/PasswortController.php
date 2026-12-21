@@ -46,8 +46,8 @@ final class PasswortController
     {
         try {
             Mailer::senden($m['email'], 'Passwort zurücksetzen', 'Passwort zurücksetzen',
-                "Hallo {$m['vorname']},\n\nüber den folgenden Link legen Sie ein neues Passwort fest. Der Link funktioniert nur einmal.\n\nFalls Sie das nicht angefordert haben, können Sie diese Mail ignorieren – Ihr bisheriges Passwort bleibt gültig.",
-                'Neues Passwort festlegen', $link);
+                "Hallo {$m['vorname']},\n\nSie haben ein neues Passwort angefordert. Über den Knopf legen Sie es fest. Der Link ist " . max(10, env_int('LINK_MINUTEN', 60)) . " Minuten gültig und funktioniert nur einmal.\n\nFalls Sie das nicht angefordert haben, können Sie diese Mail ignorieren – Ihr bisheriges Passwort bleibt gültig.",
+                'Neues Passwort festlegen', $link, 'Passwort');
             Db::log('passwort_link_gesendet', 'mitglied', (int) $m['id']);
             return true;
         } catch (\Throwable $e) {

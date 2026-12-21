@@ -99,8 +99,8 @@ function benachrichtigen(): void
                 $n === 1 ? 'Neue Beschwerde eingegangen' : "$n neue Beschwerden eingegangen",
                 $n === 1 ? 'Neue Beschwerde eingegangen' : "$n neue Beschwerden eingegangen",
                 "Hallo {$m['vorname']},\n\nim " . app_name() . ($n === 1 ? ' ist eine neue Beschwerde eingegangen.' : " sind $n neue Beschwerden eingegangen.")
-                . "\nMelden Sie sich an, um sie zu lesen. Aus Datenschutzgründen steht der Inhalt nicht in dieser Mail.",
-                'Beschwerden ansehen', app_url('/'));
+                . "\n\nMelden Sie sich an, um sie zu lesen und zu bearbeiten. Den Inhalt sehen Sie nur im internen Bereich.",
+                'Beschwerden ansehen', app_url('/'), $n === 1 ? 'Neue Beschwerde' : 'Neue Beschwerden');
         } catch (Throwable $e) {
             $fehler[] = $e->getMessage();
             error_log('Benachrichtigung an Mitglied ' . $m['id'] . ' nicht zugestellt: ' . $e->getMessage());

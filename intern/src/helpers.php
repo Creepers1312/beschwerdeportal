@@ -91,6 +91,17 @@ function fmt_dt(?string $ts, string $format = 'd.m.Y H:i'): string
     return $ts ? (new DateTimeImmutable($ts))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format($format) : '';
 }
 
+/** Dateigröße lesbar, z. B. „1,4 MB“. */
+function groesse(int $bytes): string
+{
+    foreach (['GB' => 1 << 30, 'MB' => 1 << 20, 'kB' => 1 << 10] as $einheit => $f) {
+        if ($bytes >= $f) {
+            return number_format($bytes / $f, 1, ',', '.') . ' ' . $einheit;
+        }
+    }
+    return $bytes . ' Byte';
+}
+
 function fmt_d(?string $d): string
 {
     return $d ? (new DateTimeImmutable($d))->format('d.m.Y') : '';

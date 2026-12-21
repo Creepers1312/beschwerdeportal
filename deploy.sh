@@ -290,6 +290,14 @@ daten_ordner() {
   ok "Das alte Docker-Volume bleibt als Reserve – nach erfolgreicher Prüfung entfernen: docker volume rm $vol"
 }
 
+# Der Dienst „sicherung“ schreibt in den Sicherungsordner – als dessen Besitzer, damit die Dateien hier lesbar bleiben
+sicherung_vorbereiten() {
+  local dir; dir=$(backup_dir)
+  backup_ordner || die "Sicherungsordner $dir lässt sich nicht anlegen."
+  env_set SICHERUNG_UID "$(stat -c %u "$dir")"
+  env_set SICHERUNG_GID "$(stat -c %g "$dir")"
+  env_set SICHERUNG_PRAEFIX "$(projektname)"
+}
 backup_dir() { local d; d=$(env_get BACKUP_DIR); echo "${d:-./backups}"; }
 backup_ordner() { local dir; dir=$(backup_dir); mkdir -p "$dir" && chmod 700 "$dir"; }
 schluessel_liste() { env_get BACKUP_SCHLUESSEL | tr ',' ' '; }
@@ -323,7 +331,7 @@ backup_anlegen() {  # backup_anlegen "notiz" -> legt Datei an, gibt Pfad aus
     return 1
   fi
 }
-backups_aufraeumen() {  # nur die automatischen Sicherungen vor Updates rotieren
+backups_aufraeumen() {  # die Sicherungen vor Updates rotieren (tägliche: Dienst „sicherung“, Anzahl in der Oberfläche)
   local keep dir
   keep=$(env_get BACKUP_KEEP); keep=${keep:-14}
   dir=$(backup_dir)
@@ -331,9 +339,6 @@ backups_aufraeumen() {  # nur die automatischen Sicherungen vor Updates rotieren
   { ls -1t "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_vor-Update.sql.gz "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_vor-Update.sql.gz.age 2>/dev/null || true; } \
     | tail -n +"$((keep + 1))" | while read -r f; do rm -f "$f"; done
   # (ls endet mit Fehler, wenn ein Muster nichts findet – mit pipefail würde das Skript sonst abbrechen)
-  # Tägliche Sicherungen (cron: ./deploy.sh backup taeglich) ebenfalls rotieren
-  { ls -1t "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_taeglich.sql.gz "$dir/$(projektname)"_[0-9][0-9][0-9][0-9]-*_taeglich.sql.gz.age 2>/dev/null || true; } \
-    | tail -n +"$((keep + 1))" | while read -r f; do rm -f "$f"; done
 }
 
 # =============================================================================
@@ -479,7 +484,8 @@ starten() {
   fi
   mkdir -p inhalte
   daten_ordner
-  compose up -d --remove-orphans --wait intern extern worker \
+  sicherung_vorbereiten
+  compose up -d --remove-orphans --wait intern extern worker sicherung \
     || { compose ps -a; compose logs --tail 30 migrate 2>/dev/null || true; die "Nicht alle Dienste laufen (./deploy.sh logs)."; }
   ok "Container laufen, Datenbank eingerichtet"
   antwortet || die "Die Anwendung antwortet nicht auf $(url_intern)/login bzw. $(url_extern)/ (./deploy.sh logs)."
@@ -549,7 +555,7 @@ deploy() {
   fi
   [ -n "$(env_get MAIL_HOST)" ] || echo "  Mails:        ${Y}aus${N} (MAIL_HOST in .env setzen, dann ./deploy.sh) – Einladungen dann als Link"
   echo "  Datenbank:    $(daten_dir)/postgres"
-  echo "  Sicherungen:  $(backup_dir)   (./deploy.sh backup, täglich per cron – siehe README)"
+  echo "  Sicherungen:  $(backup_dir)   (täglich, einstellbar unter Einstellungen › Sicherungen)"
   if [ -n "$(schluessel_liste)" ]; then echo "                verschlüsselt (age)"
   else echo "                ${Y}unverschlüsselt – einrichten mit ./deploy.sh schluessel${N}"; fi
   echo "  Update:       ./deploy.sh"
@@ -615,12 +621,12 @@ restore() {
   local f
   f=$(backup_anlegen "vor Wiederherstellung") || die "Sicherung des aktuellen Stands fehlgeschlagen – abgebrochen."
   ok "Aktueller Stand gesichert: $f"
-  compose stop intern extern worker >/dev/null
+  compose stop intern extern worker sicherung >/dev/null
   ( set -o pipefail; entpacken | compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null ) \
-    || { compose up -d intern extern worker >/dev/null; die "Wiederherstellung fehlgeschlagen. Vorheriger Stand: $f"; }
+    || { compose up -d intern extern worker sicherung >/dev/null; die "Wiederherstellung fehlgeschlagen. Vorheriger Stand: $f"; }
   geheim=""
   # migrate gleicht Rollen und Rechte wieder ab
-  compose up -d --wait --force-recreate migrate intern extern worker >/dev/null 2>&1 || true
+  compose up -d --wait --force-recreate migrate intern extern worker sicherung >/dev/null 2>&1 || true
   antwortet && ok "Wiederhergestellt, Anwendung antwortet" || warn "Wiederhergestellt, aber die Anwendung antwortet nicht (./deploy.sh logs)."
 }
 
@@ -762,11 +768,11 @@ checkmk_ausgeben() {
   if [ ! -f .env ] || ! docker info >/dev/null 2>&1; then
     echo "2 \"$name Container\" - Docker läuft nicht oder keine Installation in $PWD"; return 0
   fi
-  for dienst in db intern extern worker; do
+  for dienst in db intern extern worker sicherung; do
     status=$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$(compose ps -aq "$dienst" 2>/dev/null | head -n1)" 2>/dev/null || true)
     [[ "$status" == running* && "$status" != *unhealthy ]] || fehlt+="${fehlt:+, }$dienst: ${status:-fehlt}"
   done
-  if [ -n "$fehlt" ]; then echo "2 \"$name Container\" - $fehlt"; else echo "0 \"$name Container\" - intern, extern, worker und Datenbank laufen"; fi
+  if [ -n "$fehlt" ]; then echo "2 \"$name Container\" - $fehlt"; else echo "0 \"$name Container\" - intern, extern, worker, sicherung und Datenbank laufen"; fi
 
   stufen=$(env_get CHECKMK_SICHERUNG_STUNDEN); stufen=${stufen:-30;72}
   warn=${stufen%%;*}; crit=${stufen##*;}
@@ -823,8 +829,7 @@ main() {
     config)    konfigurieren ;;
     backup)    docker_pruefen >/dev/null; installiert
                f=$(backup_anlegen "${ARGS[*]:-manuell}") || die "Sicherung fehlgeschlagen (docker compose logs db)."
-               ok "Gesichert: $f ($(du -h "$f" | cut -f1))"
-               [[ "${ARGS[*]:-}" == taeglich ]] && backups_aufraeumen ;;
+               ok "Gesichert: $f ($(du -h "$f" | cut -f1))" ;;
     restore)   restore ;;
     schluessel) schluessel ;;
     admin)     admin ;;

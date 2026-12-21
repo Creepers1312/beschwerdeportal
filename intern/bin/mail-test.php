@@ -15,7 +15,8 @@ if (!filter_var($an, FILTER_VALIDATE_EMAIL)) {
 }
 try {
     $c = App\Konfiguration::mail();
-    Mailer::senden($an, 'Testmail – ' . app_name(), 'Testmail', 'Der Mailversand des ' . app_name() . " funktioniert.\n\nServer: " . $c['host'] . ':' . $c['port'], 'Portal öffnen', app_url('/'));
+    Mailer::senden($an, 'Testmail – ' . app_name(), 'Der Mailversand funktioniert',
+        "Diese Testmail wurde auf dem Server mit ./deploy.sh mail-test angefordert.\n\nMailserver: " . $c['host'] . ':' . $c['port'], 'Portal öffnen', app_url('/'), 'Testmail');
     echo "Testmail an $an versendet.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, 'Versand fehlgeschlagen: ' . $e->getMessage() . "\n");

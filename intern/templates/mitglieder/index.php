@@ -1,4 +1,5 @@
 <?php use App\Core\Auth; ?>
+<a class="zurueck" href="/einstellungen"><?= icon('pfeil-links', 'i klein') ?> Einstellungen</a>
 <div class="kopf">
     <div>
         <h1>Mitglieder</h1>

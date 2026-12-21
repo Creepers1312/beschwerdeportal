@@ -110,6 +110,7 @@ main.login { display: grid; place-items: center; align-content: center; gap: 14p
 .zwei { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px 16px; align-items: start; }
 .raster2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
 .raster2 > .karte { margin: 0; }
+.raster2 + h2 { margin-top: 28px; }
 .schmal { max-width: 680px; }
 .leer { text-align: center; padding: 48px 20px; color: var(--leise); background: var(--panel); border-radius: var(--r); border: 1px dashed var(--linie); }
 .leer h2 { color: var(--ink); margin-bottom: 6px; }
@@ -230,6 +231,24 @@ details.gefahr form { display: grid; gap: 10px; margin-top: 10px; }
 .bild-feld { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--linie); border-radius: var(--r); background: var(--zart); }
 .bild-feld .vorschau { width: 150px; height: 64px; flex: none; border-radius: 6px; background: var(--akzent); display: grid; place-items: center; padding: 8px; color: #fff; font-size: 13px; font-weight: 700; }
 .bild-feld .vorschau img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.bild-feld .vorschau.symbol { width: 64px; background: var(--panel); border: 1px solid var(--linie); }
+
+/* Einstellungen: Übersicht mit Kacheln je Gruppe */
+.gruppe { margin-bottom: 28px; }
+.gruppe-titel { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--leise); margin: 0 0 12px; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 16px; }
+.kachel { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; min-height: 110px; background: var(--panel); border: 1px solid var(--linie);
+          border-radius: var(--r); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.kachel:hover, .kachel:focus-visible { border-color: var(--akzent); box-shadow: 0 2px 10px rgb(0 0 0 / .06); }
+.kachel b { font-size: 18px; line-height: 1.3; }
+.kachel span { color: var(--leise); font-size: 14px; line-height: 1.5; }
+.kachel.warn span { color: var(--warn); }
+.kachel.warn { box-shadow: inset 4px 0 0 var(--warn); }
+dl.werte { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0 0 14px; }
+dl.werte dt { font-weight: 700; }
+dl.werte dd { margin: 0; color: var(--leise); }
+ul.punkte { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+@media (max-width: 560px) { dl.werte { grid-template-columns: 1fr; gap: 2px; } dl.werte dd { margin-bottom: 8px; } .kacheln { gap: 10px; } .kachel { min-height: 0; padding: 14px 16px; } }
 .farb-feld { display: flex; gap: 8px; align-items: center; }
 .farb-feld input[name=farbe] { font-family: ui-monospace, monospace; max-width: 140px; }
 .link-feld { font-family: ui-monospace, monospace; font-size: 14px; }
