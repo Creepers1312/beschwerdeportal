@@ -26,6 +26,7 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 ### Behoben
 - Logo-Upload zwischen 512 KB und 2 MB scheiterte am Webserver.
 - Das Formular antwortete auf `HEAD`-Anfragen (z. B. von Überwachungen) mit „nicht gefunden“.
+- `./deploy.sh checkmk` brach ab, solange es noch keinen Sicherungsordner gab.
 
 ### Geändert
 - Design angelehnt an das Besucherbuch: Seitenleiste in der Hausfarbe, schlichte weiße Karten auf hellgrauem Grund,

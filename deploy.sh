@@ -771,7 +771,7 @@ checkmk_ausgeben() {
   stufen=$(env_get CHECKMK_SICHERUNG_STUNDEN); stufen=${stufen:-30;72}
   warn=${stufen%%;*}; crit=${stufen##*;}
   [[ "$warn" =~ ^[0-9]+$ && "$crit" =~ ^[0-9]+$ ]] || { warn=30; crit=72; }
-  neueste=$(find "$(backup_dir)" -maxdepth 1 -type f \( -name "$(projektname)_*.sql.gz" -o -name "$(projektname)_*.sql.gz.age" \) -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -n1)
+  neueste=$(find "$(backup_dir)" -maxdepth 1 -type f \( -name "$(projektname)_*.sql.gz" -o -name "$(projektname)_*.sql.gz.age" \) -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -n1 || true)  # Ordner fehlt evtl. noch
   if [ -z "$neueste" ]; then
     echo "2 \"$name Sicherung\" - keine Sicherung gefunden – täglich sichern, siehe README"
   else

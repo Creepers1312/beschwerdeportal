@@ -59,7 +59,8 @@ jobs:
           done
       - name: Checkmk
         run: |
-          aus=$(./deploy.sh checkmk); echo "$aus"
+          aus=$(./deploy.sh checkmk) || { echo "$aus"; echo "::error::./deploy.sh checkmk ist abgebrochen"; exit 1; }
+          echo "$aus"
           n=$(printf '%s\n' "$aus" | grep -cE '^[0-3] "Beschwerdeportal [^"]+" [^ ]+ .+$')
           [ "$n" = 11 ] || { echo "::error::11 Dienste erwartet, $n gefunden"; exit 1; }
           for d in Container Web Formular Datenbank Schluessel Hintergrunddienst Einreichungen Anmeldungen; do
