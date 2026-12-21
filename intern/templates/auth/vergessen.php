@@ -8,7 +8,7 @@
         <?= csrf_field() ?>
         <div class="feld">
             <label for="email">E-Mail</label>
-            <div class="eingabe-symbol"><?= icon('mail') ?><input id="email" name="email" type="email" autocomplete="username" placeholder="name@firma.de" required autofocus></div>
+            <div class="eingabe-symbol"><?= icon('mail') ?><input id="email" name="email" type="email" autocomplete="username" placeholder="Ihre E-Mail-Adresse" required autofocus></div>
         </div>
         <button class="knopf voll gross"><?= icon('senden') ?> Link anfordern</button>
     </form>

@@ -121,8 +121,8 @@ Zwei Proxy Hosts, beide mit SSL-Zertifikat, „Force SSL“ und HSTS:
 
 | Proxy Host | Ziel (`port`) | Ziel (`proxy`) | Zugriff |
 |---|---|---|---|
-| `beschwerde.firma.de` | `http://<server>:EXTERN_PORT` | `http://<projekt>-extern:8080` | öffentlich |
-| `beschwerde-intern.firma.de` | `http://<server>:INTERN_PORT` | `http://<projekt>-intern:8080` | **nur Firmennetz** (Access List) |
+| `beschwerde.example.com` | `http://<server>:EXTERN_PORT` | `http://<projekt>-extern:8080` | öffentlich |
+| `beschwerde-intern.example.com` | `http://<server>:INTERN_PORT` | `http://<projekt>-intern:8080` | **nur Firmennetz** (Access List) |
 
 Für die Anonymität beim Formular zusätzlich das Zugriffsprotokoll des Proxys abschalten. Im Nginx Proxy Manager:
 Proxy Host → *Advanced* → Custom Nginx Configuration:
@@ -141,7 +141,7 @@ Im externen Bereich wird die IP bewusst nie ausgewertet.
 (fragt `deploy.sh` bei der Installation ab). Danach `./deploy.sh` und testen:
 
 ```bash
-./deploy.sh mail-test it@firma.de
+./deploy.sh mail-test it@example.com
 ```
 
 Ohne Mailserver funktioniert alles außer Benachrichtigung und „Passwort vergessen“; Einladungslinks zeigt die

@@ -4,7 +4,7 @@ Diese Datei hält fest, was für künftige Arbeiten am Beschwerdeportal wichtig 
 Entscheidungen oder Konventionen hier ergänzen (im selben PR wie die Änderung).
 
 > **Das Repository ist öffentlich.** Keine internen Hostnamen, IP-Adressen, Domains, Firmennamen, Logos,
-> Zugangsdaten oder Personendaten in Code, Doku, Commits oder PRs. Beispiele mit Platzhaltern (`beschwerde.firma.de`).
+> Zugangsdaten oder Personendaten in Code, Doku, Commits oder PRs. Beispiele mit Platzhaltern (`beschwerde.example.com`).
 > Das alte Portal (ZIP) wird nicht eingecheckt.
 
 ## Arbeitsweise mit dem Auftraggeber

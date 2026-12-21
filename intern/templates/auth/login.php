@@ -5,7 +5,7 @@
         <?= csrf_field() ?>
         <div class="feld">
             <label for="email">E-Mail</label>
-            <div class="eingabe-symbol"><?= icon('mail') ?><input id="email" name="email" type="email" autocomplete="username" value="<?= e($email) ?>" placeholder="name@firma.de" required autofocus></div>
+            <div class="eingabe-symbol"><?= icon('mail') ?><input id="email" name="email" type="email" autocomplete="username" value="<?= e($email) ?>" placeholder="Ihre E-Mail-Adresse" required autofocus></div>
         </div>
         <div class="feld">
             <div class="label-zeile"><label for="passwort">Passwort</label><a href="/passwort/vergessen">Vergessen?</a></div>
