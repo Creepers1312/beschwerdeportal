@@ -24,9 +24,29 @@ final class Auth
         return isset($_SESSION['user']) ? (int) $_SESSION['user']['id'] : null;
     }
 
+    /** Rollen aufsteigend: jede darf alles, was die vorige darf. */
+    public const ROLLEN = [
+        'mitglied' => 'Mitglied',
+        'einstellungen' => 'Einstellungen',
+        'admin' => 'Administrator',
+    ];
+
+    public static function rolle(): ?string
+    {
+        return $_SESSION['user']['rolle'] ?? null;
+    }
+
+    /** Hat die angemeldete Person mindestens diese Rolle? */
+    public static function darf(string $rolle): bool
+    {
+        $r = array_keys(self::ROLLEN);
+        $ich = array_search(self::rolle(), $r, true);
+        return $ich !== false && $ich >= array_search($rolle, $r, true);
+    }
+
     public static function admin(): bool
     {
-        return (bool) ($_SESSION['user']['admin'] ?? false);
+        return self::darf('admin');
     }
 
     public static function attempt(string $email, string $passwort): bool
@@ -61,7 +81,7 @@ final class Auth
             'id' => (int) $u['id'],
             'name' => $u['vorname'] . ' ' . $u['nachname'],
             'email' => $u['email'],
-            'admin' => (bool) $u['admin'],
+            'rolle' => (string) $u['rolle'],
         ];
         Db::exec('UPDATE mitglied SET letzter_login = now() WHERE id = ?', [$u['id']]);
         Db::log('login', 'mitglied', (int) $u['id']);
@@ -80,7 +100,7 @@ final class Auth
             return;
         }
         $_SESSION['zuletzt'] = time();
-        $u = Db::one('SELECT vorname, nachname, email, admin, aktiv, extract(epoch FROM abmelden_vor) AS abmelden_vor FROM mitglied WHERE id = ?', [$_SESSION['user']['id']]);
+        $u = Db::one('SELECT vorname, nachname, email, rolle, aktiv, extract(epoch FROM abmelden_vor) AS abmelden_vor FROM mitglied WHERE id = ?', [$_SESSION['user']['id']]);
         if (!$u || !$u['aktiv']) {
             self::logout();
             return;
@@ -90,7 +110,7 @@ final class Auth
             flash('warn', 'Das Passwort Ihres Kontos wurde geändert. Bitte neu anmelden.');
             return;
         }
-        $_SESSION['user']['admin'] = (bool) $u['admin'];
+        $_SESSION['user']['rolle'] = (string) $u['rolle'];
         $_SESSION['user']['name'] = $u['vorname'] . ' ' . $u['nachname'];
         $_SESSION['user']['email'] = $u['email'];
     }

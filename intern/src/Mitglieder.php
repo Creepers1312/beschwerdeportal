@@ -10,20 +10,20 @@ final class Mitglieder
 {
     public static function alle(): array
     {
-        return Db::all('SELECT id, vorname, nachname, email, admin, aktiv, benachrichtigen, letzter_login, passwort_hash IS NOT NULL AS eingerichtet
+        return Db::all('SELECT id, vorname, nachname, email, rolle, aktiv, benachrichtigen, letzter_login, passwort_hash IS NOT NULL AS eingerichtet
                         FROM mitglied ORDER BY aktiv DESC, nachname, vorname');
     }
 
     public static function holen(int $id): ?array
     {
-        return Db::one('SELECT id, vorname, nachname, email, admin, aktiv, benachrichtigen, letzter_login, erstellt, passwort_hash IS NOT NULL AS eingerichtet
+        return Db::one('SELECT id, vorname, nachname, email, rolle, aktiv, benachrichtigen, letzter_login, erstellt, passwort_hash IS NOT NULL AS eingerichtet
                         FROM mitglied WHERE id = ?', [$id]);
     }
 
     /** Anzahl aktiver Administratoren ohne das angegebene Konto. */
     public static function andereAdmins(int $ohne): int
     {
-        return (int) Db::value('SELECT count(*) FROM mitglied WHERE admin AND aktiv AND id <> ?', [$ohne]);
+        return (int) Db::value("SELECT count(*) FROM mitglied WHERE rolle = 'admin' AND aktiv AND id <> ?", [$ohne]);
     }
 
     public static function emailVergeben(string $email, int $ohne = 0): bool

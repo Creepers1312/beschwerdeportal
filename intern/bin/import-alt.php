@@ -126,8 +126,8 @@ Db::transaction(function () use ($mitglieder, $daten) {
         $hash = (string) ($m['passwort'] ?? '');
         $hash = str_starts_with($hash, '$') ? $hash : null;  // nur echte password_hash()-Werte übernehmen
         if (!$id) {
-            $id = Db::value('INSERT INTO mitglied (vorname, nachname, email, passwort_hash, admin, aktiv) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
-                [trim((string) $m['vorname']) ?: '-', trim((string) $m['nachname']) ?: '-', $email, $hash, $admin, $aktiv]);
+            $id = Db::value('INSERT INTO mitglied (vorname, nachname, email, passwort_hash, rolle, aktiv) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
+                [trim((string) $m['vorname']) ?: '-', trim((string) $m['nachname']) ?: '-', $email, $hash, $admin ? 'admin' : 'mitglied', $aktiv]);
             $neu++;
         }
         $zuordnung[(string) $m['mitgliederid']] = (int) $id;

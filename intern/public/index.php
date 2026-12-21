@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controller\AuthController as A;
 use App\Controller\BeschwerdeController as B;
+use App\Controller\EinstellungenController as E;
 use App\Controller\HilfeController as H;
 use App\Controller\KontoController as K;
 use App\Controller\MitgliederController as M;
@@ -63,6 +64,14 @@ $r->get('/mitglieder/{id}', [M::class, 'form'], 'admin');
 $r->post('/mitglieder/{id}', [M::class, 'speichern'], 'admin');
 $r->post('/mitglieder/{id}/einladen', [M::class, 'einladen'], 'admin');
 $r->get('/protokoll', [V::class, 'protokoll'], 'admin');
+
+$r->get('/einstellungen', [E::class, 'index'], 'einstellungen');
+$r->post('/einstellungen/mail', [E::class, 'mail'], 'einstellungen');
+$r->post('/einstellungen/mail/test', [E::class, 'mailTest'], 'einstellungen');
+$r->post('/einstellungen/mail/zuruecksetzen', [E::class, 'mailZuruecksetzen'], 'einstellungen');
+$r->post('/einstellungen/logo', [E::class, 'logo'], 'einstellungen');
+$r->post('/einstellungen/logo/loeschen', [E::class, 'logoLoeschen'], 'einstellungen');
+$r->post('/einstellungen/farbe', [E::class, 'farbe'], 'einstellungen');
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 try {

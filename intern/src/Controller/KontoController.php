@@ -12,7 +12,7 @@ final class KontoController
 {
     public function index(): void
     {
-        $m = Db::one('SELECT vorname, nachname, email, benachrichtigen, admin FROM mitglied WHERE id = ?', [Auth::id()]);
+        $m = Db::one('SELECT vorname, nachname, email, benachrichtigen, rolle FROM mitglied WHERE id = ?', [Auth::id()]);
         View::render('konto/index', ['m' => $m, 'min' => passwort_min()], 'Mein Konto');
     }
 

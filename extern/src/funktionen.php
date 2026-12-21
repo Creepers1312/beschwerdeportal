@@ -25,6 +25,50 @@ function app_name(): string
     return (string) env('APP_NAME', 'Beschwerdeportal');
 }
 
+/*
+ * Sprache: Deutsch oder Englisch. Ohne Auswahl entscheidet die Spracheinstellung des Browsers
+ * (Kopfzeile Accept-Language, wird nicht gespeichert). Eine Auswahl reist als ?sprache=… in den Links mit –
+ * bewusst ohne zusätzliches Cookie.
+ */
+const SPRACHEN = ['de' => 'Deutsch', 'en' => 'English'];
+
+/** Sprache des Browsers (de, wenn nichts passt). */
+function browser_sprache(): string
+{
+    foreach (explode(',', (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')) as $teil) {
+        $code = strtolower(substr(trim($teil), 0, 2));
+        if (isset(SPRACHEN[$code])) {
+            return $code;
+        }
+    }
+    return 'de';
+}
+
+function sprache(): string
+{
+    static $s = null;
+    if ($s === null) {
+        $wahl = $_POST['sprache'] ?? $_GET['sprache'] ?? '';
+        $s = is_string($wahl) && isset(SPRACHEN[$wahl]) ? $wahl : browser_sprache();
+    }
+    return $s;
+}
+
+/** Text in der aktuellen Sprache. */
+function t(string $de, string $en): string
+{
+    return sprache() === 'en' ? $en : $de;
+}
+
+/** Interner Link, der die gewählte Sprache behält (nur wenn sie von der des Browsers abweicht). */
+function url(string $pfad, ?string $sprache = null): string
+{
+    $sprache ??= sprache();
+    return $sprache === browser_sprache() && !isset($_GET['sprache']) && !isset($_POST['sprache'])
+        ? $pfad
+        : $pfad . '?sprache=' . $sprache;
+}
+
 function inhalt_datei(string $name): ?string
 {
     $pfad = '/var/www/inhalte/' . basename($name);
@@ -34,6 +78,8 @@ function inhalt_datei(string $name): ?string
 function seite(string $template, array $daten = [], int $status = 200): never
 {
     http_response_code($status);
+    header('Vary: Accept-Language');
+    header('Content-Language: ' . sprache());
     extract($daten, EXTR_SKIP);
     ob_start();
     require dirname(__DIR__) . '/templates/' . $template . '.php';
@@ -108,12 +154,12 @@ function formular_vorbereiten(): void
 }
 
 /** Text der Rechenfrage (für Browser ohne JavaScript). */
-function rechenfrage(): array
+function rechenfrage(): string
 {
     $de = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
     $en = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
     [$a, $b] = $_SESSION['frage'] ?? [0, 0];
-    return ["Wie viel ist {$de[$a]} plus {$de[$b]}?", "What is {$en[$a]} plus {$en[$b]}?"];
+    return t("Wie viel ist {$de[$a]} plus {$de[$b]}?", "What is {$en[$a]} plus {$en[$b]}?");
 }
 
 /** Hat der Browser die Aufgabe gelöst oder wurde die Rechenfrage richtig beantwortet? Beides nur einmal verwendbar. */
@@ -154,16 +200,21 @@ function oeffentlicher_schluessel(): string
 }
 
 /** Verschlüsselt einreichen. true = gespeichert, false = Stundenlimit erreicht. */
-function einreichen(string $betreff, string $beschwerde): bool
+function db(): PDO
 {
-    $k = oeffentlicher_schluessel();
-    $pdo = new PDO(
+    static $pdo = null;
+    return $pdo ??= new PDO(
         sprintf('pgsql:host=%s;port=%s;dbname=%s', env('DB_HOST', 'db'), env('DB_PORT', '5432'), env('DB_NAME', 'beschwerdeportal')),
         env('DB_USER'),
         env('DB_PASSWORD'),
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
     );
-    $st = $pdo->prepare('SELECT beschwerde_einreichen(?, ?)');
+}
+
+function einreichen(string $betreff, string $beschwerde): bool
+{
+    $k = oeffentlicher_schluessel();
+    $st = db()->prepare('SELECT beschwerde_einreichen(?, ?)');
     $st->bindValue(1, sodium_crypto_box_seal($betreff, $k), PDO::PARAM_LOB);
     $st->bindValue(2, sodium_crypto_box_seal($beschwerde, $k), PDO::PARAM_LOB);
     $st->execute();
@@ -192,9 +243,42 @@ function icon(string $name, string $klasse = 'i'): string
         . (ICONS[$name] ?? '') . '</svg>';
 }
 
-/** Akzentfarbe aus AKZENT_FARBE (#rrggbb) oder null. */
+/**
+ * Akzentfarbe und Logo aus den Einstellungen des internen Bereichs. Die Rolle extern liest dafür keine
+ * Tabelle, sondern ruft nur die Funktion erscheinungsbild() auf. Ohne Datenbank: Werte aus der .env.
+ *
+ * @return array{farbe: ?string, logo_version: ?int}
+ */
+function erscheinungsbild(): array
+{
+    static $e = null;
+    if ($e === null) {
+        $e = ['farbe' => null, 'logo_version' => null];
+        try {
+            $z = db()->query('SELECT farbe, logo_version FROM erscheinungsbild()')->fetch(PDO::FETCH_ASSOC) ?: [];
+            $e = ['farbe' => $z['farbe'] ?? null, 'logo_version' => isset($z['logo_version']) ? (int) $z['logo_version'] : null];
+        } catch (Throwable $ex) {
+            error_log('Beschwerdeportal extern: Erscheinungsbild nicht lesbar: ' . $ex->getMessage());
+        }
+    }
+    return $e;
+}
+
+/** Akzentfarbe (#rrggbb) oder null (Standard im CSS). */
 function akzent(): ?string
 {
-    $f = trim((string) env('AKZENT_FARBE', ''));
-    return preg_match('/^#[0-9a-fA-F]{6}$/', $f) ? strtolower($f) : null;
+    foreach ([erscheinungsbild()['farbe'], env('AKZENT_FARBE')] as $f) {
+        $f = trim((string) $f);
+        if (preg_match('/^#[0-9a-fA-F]{6}$/', $f)) {
+            return strtolower($f);
+        }
+    }
+    return null;
+}
+
+/** Adresse des Logos oder null. */
+function logo_url(): ?string
+{
+    $v = erscheinungsbild()['logo_version'];
+    return $v ? '/logo.png?v=' . $v : (inhalt_datei('logo.png') ? '/logo.png' : null);
 }

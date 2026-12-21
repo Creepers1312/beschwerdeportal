@@ -106,6 +106,8 @@ services:
       EXTERN_URL: ${EXTERN_URL:-}
       INHALT_SCHLUESSEL: ${INHALT_SCHLUESSEL:?INHALT_SCHLUESSEL fehlt - bitte ./deploy.sh ausführen}
       INHALT_OEFFENTLICH: ${INHALT_OEFFENTLICH:?INHALT_OEFFENTLICH fehlt}
+      # verschlüsselt das in der Oberfläche eingegebene SMTP-Passwort (nur intern und worker)
+      APP_KEY: ${APP_KEY:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       SITZUNG_MINUTEN: ${SITZUNG_MINUTEN:-30}
       PASSWORT_MIN: ${PASSWORT_MIN:-10}

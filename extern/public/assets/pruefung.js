@@ -2,6 +2,7 @@
  * Automatische Sicherheitsprüfung (Proof of Work) für das Beschwerdeformular.
  * Der Browser sucht eine Zahl, deren SHA-256 zusammen mit der Aufgabe der Sitzung mit einer festen Anzahl
  * Null-Bits beginnt. Das dauert meist unter einer Sekunde und läuft, während man schreibt.
+ * Die Texte (Deutsch/Englisch) kommen aus data-Attributen der Seite.
  * Keine Daten verlassen den Browser außer der gefundenen Zahl; keine Dienste von Dritten.
  * Eigene SHA-256-Umsetzung, weil crypto.subtle ohne HTTPS (z. B. im Firmennetz über Port) fehlt.
  */
@@ -16,6 +17,7 @@
     var salz = box.getAttribute('data-salz') || '';
     var bits = parseInt(box.getAttribute('data-bits'), 10) || 18;
     var fertig = false, wartet = false;
+    var texte = { laeuft: box.getAttribute('data-text-laeuft'), ok: box.getAttribute('data-text-ok'), warten: box.getAttribute('data-text-warten') };
 
     box.hidden = false;
 
@@ -74,7 +76,7 @@
         fertig = true;
         feld.value = String(nonce);
         box.classList.add('ok');
-        text.textContent = 'Bestanden – Sie können absenden. / Passed.';
+        text.textContent = texte.ok;
         if (wartet) { HTMLFormElement.prototype.submit.call(form); }
     }
 
@@ -83,9 +85,9 @@
         ev.preventDefault();                  // Prüfung läuft noch: kurz warten und dann automatisch absenden
         wartet = true;
         if (knopf) { knopf.disabled = true; knopf.classList.add('laeuft'); }
-        text.textContent = 'Einen Moment, gleich geht es los … / One moment …';
+        text.textContent = texte.warten;
     });
 
-    text.textContent = 'Läuft im Hintergrund … / Running …';
+    text.textContent = texte.laeuft;
     setTimeout(rechnen, 50);
 }());

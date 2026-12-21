@@ -27,7 +27,7 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   const browser = await chromium.launch();
   const fehler = [];
   const neu = async (opts = {}) => {
-    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE', ...opts });
     const p = await c.newPage();
     // Fehlerseiten mit 4xx sind Teil des Tests, alles andere (z. B. CSP-Verstöße) nicht
     p.on('console', m => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) fehler.push(m.text()); });
@@ -45,15 +45,15 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   await pe.fill('#beschwerde', 'Die Lüftung ist defekt.\n<script>alert(1)</script>');
   await pe.check('input[name=datenschutz]');
   await geprueft();
-  ok((await pe.locator('.pruefung-text').innerText()).includes('Bestanden'), 'Sicherheitsprüfung läuft automatisch durch');
+  ok((await pe.locator('.pruefung-text').innerText()).includes('Bestätigt'), 'Sicherheitsprüfung läuft automatisch durch');
   await pe.evaluate(() => { document.querySelector('input[name=pow]').value = '1'; });
   await pe.waitForTimeout(3200);
-  await pe.click('button.knopf');
+  await pe.click('button[type=submit]');
   ok(await pe.locator('.meldung.fehler').isVisible(), 'manipulierte Prüfung wird abgelehnt');
   ok((await pe.inputValue('#beschwerde')).includes('Lüftung'), 'Text bleibt nach Fehler erhalten');
   await pe.check('input[name=datenschutz]');
   await geprueft();
-  await pe.click('button.knopf');
+  await pe.click('button[type=submit]');
   await pe.waitForURL(/\/danke$/);
   ok(true, 'Beschwerde eingereicht');
   await bild(pe, 'extern-danke', false);
@@ -63,14 +63,36 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   await pe.fill('#betreff', 'Spam'); await pe.fill('#beschwerde', 'Spam');
   await pe.evaluate(() => { document.querySelector('#website').value = 'http://spam.example'; });
   await pe.check('input[name=datenschutz]'); await geprueft();
-  await pe.waitForTimeout(3200); await pe.click('button.knopf');
+  await pe.waitForTimeout(3200); await pe.click('button[type=submit]');
   ok(await pe.locator('.meldung.fehler').isVisible(), 'Fallenfeld greift');
 
   await pe.fill('#betreff', betreff.zwei); await pe.fill('#beschwerde', 'Zu kurzfristig.');
   await pe.check('input[name=datenschutz]');
-  await pe.click('button.knopf');                   // sofort: das Formular wartet selbst auf die Prüfung
+  await pe.click('button[type=submit]');                   // sofort: das Formular wartet selbst auf die Prüfung
   await pe.waitForURL(/\/danke$/, { timeout: 60000 });
   ok(true, 'Absenden wartet auf die Prüfung');
+
+  // Sprache: Browser auf Englisch -> Formular auf Englisch, Umschalten behält die Wahl über alle Seiten
+  {
+    const [cs, ps] = await neu({ locale: 'en-US' });
+    await ps.goto(EXT + '/');
+    ok(await ps.locator('html').getAttribute('lang') === 'en' && await ps.locator('button[type=submit]').innerText() === 'Submit', 'englischer Browser: Formular auf Englisch');
+    await ps.click('.sprachen a[hreflang=de]');
+    ok(await ps.locator('button[type=submit]').innerText() === 'Absenden', 'auf Deutsch umgeschaltet');
+    await ps.click('.fuss a[href*="datenschutz"]');
+    ok(await ps.locator('h1').innerText() === 'Datenschutzerklärung', 'Sprachwahl bleibt beim Wechsel der Seite');
+    await ps.click('.sprachen a[hreflang=en]');
+    ok(await ps.locator('h1').innerText() === 'Privacy policy', 'Datenschutzerklärung auf Englisch');
+    await ps.goto(EXT + '/?sprache=de');
+    await ps.fill('#betreff', `Test ${T}: Sprache`); await ps.fill('#beschwerde', 'Text'); await ps.check('input[name=datenschutz]');
+    await ps.waitForSelector('#pruefung.ok', { timeout: 60000 });
+    ok((await ps.locator('.pruefung-text').innerText()).includes('Bestätigt'), 'Sicherheitsprüfung spricht die gewählte Sprache');
+    await ps.waitForTimeout(3200);
+    await ps.click('button[type=submit]');
+    await ps.waitForURL(/\/danke\?sprache=de$/);
+    ok((await ps.locator('.meldung.ok').innerText()).includes('erfolgreich'), 'nach dem Absenden weiter in der gewählten Sprache');
+    await cs.close();
+  }
 
   if (process.env.OHNE_JS !== '0') {
     const [cn, pn] = await neu({ javaScriptEnabled: false });
@@ -83,9 +105,9 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
     await pn.goto(EXT + '/');
     ok(await pn.locator('#antwort').isVisible(), 'ohne JavaScript erscheint die Rechenfrage');
     await pn.fill('#betreff', betreff.drei); await pn.fill('#beschwerde', 'Text'); await pn.check('input[name=datenschutz]');
-    await pn.fill('#antwort', String((await summe()) + 1)); await pn.waitForTimeout(3200); await pn.click('button.knopf');
+    await pn.fill('#antwort', String((await summe()) + 1)); await pn.waitForTimeout(3200); await pn.click('button[type=submit]');
     ok(await pn.locator('.meldung.fehler').isVisible(), 'falsche Antwort wird abgelehnt');
-    await pn.check('input[name=datenschutz]'); await pn.fill('#antwort', String(await summe())); await pn.click('button.knopf');
+    await pn.check('input[name=datenschutz]'); await pn.fill('#antwort', String(await summe())); await pn.click('button[type=submit]');
     ok(pn.url().endsWith('/danke'), 'ohne JavaScript eingereicht');
     await cn.close();
   }
@@ -95,12 +117,12 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   await pi.goto(INT + '/');
   ok(pi.url().endsWith('/login'), 'ohne Anmeldung -> Anmeldeseite');
   await bild(pi, 'intern-login', false);
-  await pi.fill('#email', ADMIN); await pi.fill('#passwort', PW + 'x'); await pi.click('button.knopf');
+  await pi.fill('#email', ADMIN); await pi.fill('#passwort', PW + 'x'); await pi.click('button.btn.primaer');
   ok(await pi.locator('.meldung.fehler').isVisible(), 'falsches Passwort abgelehnt');
-  await pi.fill('#email', ADMIN.toUpperCase()); await pi.fill('#passwort', PW); await pi.click('button.knopf');
+  await pi.fill('#email', ADMIN.toUpperCase()); await pi.fill('#passwort', PW); await pi.click('button.btn.primaer');
   ok(await pi.locator('h1').innerText() === 'Beschwerden', 'Anmeldung (E-Mail ohne Groß-/Kleinschreibung)');
   const zeile = (b) => pi.locator('a.fall', { hasText: b });
-  ok(await zeile(betreff.eins).evaluate(a => a.classList.contains('ungelesen')), 'neue Beschwerde als ungelesen markiert');
+  ok(await zeile(betreff.eins).evaluate(a => a.closest('tr').classList.contains('ungelesen')), 'neue Beschwerde als ungelesen markiert');
   await bild(pi, 'intern-uebersicht');
   await pi.goto(INT + '/?q=' + encodeURIComponent(`Test ${T}`));
   ok(await pi.locator('a.fall').count() >= 2, 'Suche nach Betreff');
@@ -125,7 +147,7 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   // Mitglied einladen (ohne Mailserver: Link wird angezeigt)
   const mail = `test-${T}@example.test`;
   await pi.goto(INT + '/mitglieder/0');
-  await pi.fill('#vorname', 'Test'); await pi.fill('#nachname', 'Mitglied ' + T); await pi.fill('#email', mail);
+  await pi.fill('#vorname', 'Test'); await pi.fill('#nachname', 'Mitglied ' + T); await pi.fill('#email', mail); await pi.selectOption('#rolle', 'einstellungen');
   await pi.click('button:has-text("Anlegen")');
   const mitglied = pi.url().split('/').pop();
   const roh = await pi.locator('.link-feld').inputValue().catch(() => '');
@@ -133,22 +155,23 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   const link = roh ? INT + new URL(roh).pathname + new URL(roh).search : '';
   ok(link.includes('/passwort/neu?t='), 'Einladungslink angezeigt (Testinstanz ohne Mailserver)');
   await pi.goto(INT + '/mitglieder'); await bild(pi, 'intern-mitglieder');
-  const admins = await pi.locator('.etikett.akzent').count();
+  const admins = await pi.locator('.rolle-admin').count();
   if (admins === 1) {
     const eigen = await pi.locator('tr', { hasText: ADMIN.toLowerCase() }).locator('a.person-name').getAttribute('href');
-    await pi.goto(INT + eigen); await pi.uncheck('input[name=admin]'); await pi.click('button:has-text("Speichern")');
+    await pi.goto(INT + eigen); await pi.selectOption('#rolle', 'mitglied'); await pi.click('button:has-text("Speichern")');
     ok((await pi.locator('.meldung.fehler').innerText()).includes('mindestens ein aktiver Administrator'), 'letzter Administrator geschützt');
   }
 
   const [, pb] = await neu();
   await pb.goto(link);
-  await pb.fill('#passwort', 'TestPasswort-' + T); await pb.fill('#passwort2', 'TestPasswort-' + T); await pb.click('button.knopf');
+  await pb.fill('#passwort', 'TestPasswort-' + T); await pb.fill('#passwort2', 'TestPasswort-' + T); await pb.click('button.btn.primaer');
   ok(pb.url().endsWith('/login'), 'Passwort über Einladung gesetzt');
   await pb.goto(link); ok(pb.url().endsWith('/passwort/vergessen'), 'Einladungslink nur einmal nutzbar');
-  await pb.goto(INT + '/login'); await pb.fill('#email', mail); await pb.fill('#passwort', 'TestPasswort-' + T); await pb.click('button.knopf');
+  await pb.goto(INT + '/login'); await pb.fill('#email', mail); await pb.fill('#passwort', 'TestPasswort-' + T); await pb.click('button.btn.primaer');
   ok(await pb.locator('h1').innerText() === 'Beschwerden', 'Mitglied angemeldet');
-  ok(await pb.locator('a.fall', { hasText: betreff.zwei }).evaluate(a => a.classList.contains('ungelesen')), 'Mitglied sieht die Beschwerde als ungelesen');
-  ok((await pb.goto(INT + '/mitglieder')).status() === 403, 'Mitglied ohne Adminrechte: Verwaltung gesperrt (403)');
+  ok(await pb.locator('a.fall', { hasText: betreff.zwei }).evaluate(a => a.closest('tr').classList.contains('ungelesen')), 'Mitglied sieht die Beschwerde als ungelesen');
+  ok((await pb.goto(INT + '/mitglieder')).status() === 403, 'Rolle Einstellungen: Mitgliederverwaltung gesperrt (403)');
+  ok((await pb.goto(INT + '/einstellungen')).status() === 200, 'Rolle Einstellungen: Einstellungen erreichbar');
   const zweiNr = (await pb.goto(INT + '/?q=' + encodeURIComponent(betreff.zwei)), await pb.locator('a.fall').first().getAttribute('href')).split('/').pop();
   ok((await pb.request.post(`${INT}/beschwerden/${zweiNr}/abschliessen`, { form: { _csrf: 'falsch' } })).status() === 403, 'CSRF-Schutz greift (403)');
   await pb.goto(INT + '/konto');
@@ -157,6 +180,28 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   ok((await pb.locator('.meldung.ok').innerText()).includes('Passwort geändert'), 'Passwort geändert, Sitzung bleibt');
   await pi.goto(INT + '/mitglieder/' + mitglied); await pi.uncheck('input[name=aktiv]'); await pi.click('button:has-text("Speichern")');
   await pb.goto(INT + '/'); ok(pb.url().endsWith('/login'), 'deaktiviertes Konto sofort abgemeldet');
+
+  // Einstellungen: Logo, Farbe, E-Mail (danach wieder zurückgesetzt)
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  await pi.goto(INT + '/einstellungen');
+  await pi.setInputFiles('#logo-datei', { name: 'logo.png', mimeType: 'image/png', buffer: png });
+  await pi.click('button:has-text("Hochladen")');
+  ok((await pi.locator('.meldung.ok').innerText()).includes('Logo gespeichert'), 'Logo hochgeladen');
+  await pi.setInputFiles('#logo-datei', { name: 'kein-bild.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload=alert(1)>') });
+  await pi.click('button:has-text("Hochladen")');
+  ok(await pi.locator('.meldung.fehler').isVisible(), 'Datei ohne gültiges Bild abgelehnt');
+  const logoExtern = await pe.request.get(EXT + '/logo.png');
+  ok(logoExtern.status() === 200 && logoExtern.headers()['content-type'] === 'image/png', 'Logo im Formular ausgeliefert');
+  await pi.fill('#farbe-wert', '#7a1f5c'); await pi.click('#farbe button.btn.primaer');
+  ok((await (await pe.request.get(EXT + '/farbe.css?v=' + T)).text()).includes('#7a1f5c'), 'Akzentfarbe im Formular übernommen');
+  await pi.fill('#host', 'mail.example.test'); await pi.fill('#port', '587'); await pi.selectOption('#sicherheit', 'starttls');
+  await pi.click('#mail button.btn.primaer');
+  ok((await pi.locator('.meldung.ok').innerText()).includes('E-Mail-Einstellungen gespeichert'), 'E-Mail-Einstellungen gespeichert');
+  ok(await pi.inputValue('#host') === 'mail.example.test', 'E-Mail-Einstellungen bleiben erhalten');
+  await pi.click('button:has-text("Werte aus der .env verwenden")');
+  await pi.click('#farbe button:has-text("Standard")');
+  await pi.click('button:has-text("Logo entfernen")');
+  ok((await pi.locator('.meldung.ok').innerText()).includes('Logo entfernt'), 'Einstellungen zurückgesetzt');
 
   // Aufräumen: übrige Testbeschwerden abschließen und löschen (das deaktivierte Testmitglied bleibt)
   for (const b of [betreff.zwei, betreff.drei]) {

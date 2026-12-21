@@ -22,10 +22,10 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen((string) $passwort) < 1
 $hash = password_hash((string) $passwort, PASSWORD_DEFAULT);
 $id = Db::value('SELECT id FROM mitglied WHERE lower(email) = ?', [$email]);
 if ($id) {
-    Db::exec('UPDATE mitglied SET passwort_hash = ?, admin = true, aktiv = true, abmelden_vor = now() WHERE id = ?', [$hash, $id]);
+    Db::exec("UPDATE mitglied SET passwort_hash = ?, rolle = 'admin', aktiv = true, abmelden_vor = now() WHERE id = ?", [$hash, $id]);
     echo "Konto $email: Passwort neu gesetzt, Administrator, aktiv.\n";
 } else {
-    $id = Db::value('INSERT INTO mitglied (vorname, nachname, email, passwort_hash, admin) VALUES (?, ?, ?, ?, true) RETURNING id', [$vorname, $nachname, $email, $hash]);
+    $id = Db::value("INSERT INTO mitglied (vorname, nachname, email, passwort_hash, rolle) VALUES (?, ?, ?, ?, 'admin') RETURNING id", [$vorname, $nachname, $email, $hash]);
     echo "Administrator $email angelegt.\n";
 }
 Db::exec("INSERT INTO protokoll (aktion, objekt, objekt_id) VALUES ('admin_eingerichtet', 'mitglied', ?)", [(int) $id]);

@@ -169,6 +169,8 @@ const ICONS = [
     'server' => '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/>',
     'uhr' => '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     'stift' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    'einstellungen' => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    'bild' => '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
     'link' => '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
 ];
 
@@ -215,6 +217,5 @@ function fmt_relativ(?string $d): string
 /** Akzentfarbe aus AKZENT_FARBE (#rrggbb) oder null. */
 function akzent(): ?string
 {
-    $f = trim((string) env('AKZENT_FARBE', ''));
-    return preg_match('/^#[0-9a-fA-F]{6}$/', $f) ? strtolower($f) : null;
+    return \App\Konfiguration::farbe();
 }

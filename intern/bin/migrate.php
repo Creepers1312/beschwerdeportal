@@ -78,7 +78,7 @@ $rechte = <<<SQL
     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "$intern";
     REVOKE INSERT, UPDATE, DELETE ON schema_migration, einstellung FROM "$intern";
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "$intern";
-    GRANT EXECUTE ON FUNCTION beschwerde_einreichen(bytea, bytea) TO "$extern";
+    GRANT EXECUTE ON FUNCTION beschwerde_einreichen(bytea, bytea), erscheinungsbild(), logo_lesen() TO "$extern";
     ALTER ROLE "$extern" CONNECTION LIMIT 20;
     ALTER ROLE "$intern" CONNECTION LIMIT 50;
     SQL;

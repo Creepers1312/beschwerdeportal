@@ -377,6 +377,7 @@ erstinstallation() {
   inhalt_schluessel_erzeugen
   env_set INHALT_SCHLUESSEL "$INHALT_SK"
   env_set INHALT_OEFFENTLICH "$INHALT_PK"
+  env_set APP_KEY "$(random 48)"
   env_set MAIL_HOST "$mail"
   if [ -n "$mail" ]; then
     local from user pw="" port
@@ -431,7 +432,7 @@ env_ergaenzen() {
   done < .env.example
   [ ${#neu[@]} -eq 0 ] || ok "Neue Einstellungen mit Standardwert ergänzt: ${neu[*]}"
   local k
-  for k in DB_INTERN_PASSWORD DB_EXTERN_PASSWORD; do
+  for k in DB_INTERN_PASSWORD DB_EXTERN_PASSWORD APP_KEY; do
     [ -n "$(env_get $k)" ] || { env_set $k "$(random 32)"; ok "$k angelegt"; }
   done
   [ -n "$(env_get INHALT_SCHLUESSEL)" ] && [ -n "$(env_get INHALT_OEFFENTLICH)" ] \

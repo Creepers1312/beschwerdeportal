@@ -9,49 +9,39 @@ $texte = [
     'beschwerde_geloescht' => 'Beschwerde gelöscht', 'mitglied_angelegt' => 'Mitglied angelegt', 'mitglied_geaendert' => 'Mitglied geändert',
     'einladung_erneut' => 'Einladung/Link erneut gesendet', 'aufbewahrung_geloescht' => 'Nach Ablauf der Frist gelöscht',
     'admin_eingerichtet' => 'Administrator auf dem Server eingerichtet', 'import' => 'Daten aus dem alten Portal übernommen',
+    'einstellungen_mail' => 'E-Mail-Einstellungen geändert', 'einstellungen_mail_env' => 'E-Mail-Versand auf .env zurückgesetzt',
+    'einstellungen_logo' => 'Logo geändert', 'einstellungen_logo_entfernt' => 'Logo entfernt', 'einstellungen_farbe' => 'Farbe geändert',
 ];
 ?>
-<header class="seitenkopf">
+<div class="kopf">
     <div>
         <h1>Protokoll &amp; Zustand</h1>
-        <p class="unterzeile">Wer hat wann was getan – nie mit Inhalten. Einträge werden nach <?= max(30, env_int('PROTOKOLL_TAGE', 365)) ?> Tagen gelöscht.</p>
+        <p class="leise">Wer hat wann was getan – nie mit Inhalten. Einträge werden nach <?= max(30, env_int('PROTOKOLL_TAGE', 365)) ?> Tagen gelöscht.</p>
     </div>
-</header>
+</div>
 
-<div class="kacheln">
-    <div class="kachel <?= $schluessel ? 'gut' : 'schlecht' ?>">
-        <span class="kachel-symbol"><?= icon($schluessel ? 'schluessel' : 'x-kreis') ?></span>
-        <div><strong>Verschlüsselung</strong><small><?= $schluessel ? 'Schlüssel passt' : 'Schlüssel fehlt oder passt nicht' ?></small></div>
-    </div>
-    <div class="kachel <?= $mail ? 'gut' : 'warn' ?>">
-        <span class="kachel-symbol"><?= icon($mail ? 'mail' : 'warnung') ?></span>
-        <div><strong>Mailversand</strong><small><?= $mail ? 'eingerichtet' : 'nicht eingerichtet (MAIL_HOST)' ?></small></div>
-    </div>
-    <div class="kachel neutral">
-        <span class="kachel-symbol"><?= icon('uhr') ?></span>
-        <div><strong>Löschfrist</strong><small><?= $aufbewahrung > 0 ? (int) $aufbewahrung . ' Monate nach Abschluss' : 'keine automatische Löschung' ?></small></div>
-    </div>
+<div class="kz-reihe">
+    <div class="kz <?= $schluessel ? 'ok' : 'warn' ?>"><span>Verschlüsselung</span><b><?= $schluessel ? 'in Ordnung' : 'Fehler' ?></b><small><?= $schluessel ? 'Schlüssel passt' : 'Schlüssel fehlt oder passt nicht' ?></small></div>
+    <div class="kz <?= $mail ? 'ok' : 'warn' ?>"><span>Mailversand</span><b><?= $mail ? 'eingerichtet' : 'fehlt' ?></b><small><?= $mail ? 'Benachrichtigungen werden versendet' : 'unter Einstellungen › E-Mail einrichten' ?></small></div>
+    <div class="kz"><span>Löschfrist</span><b><?= $aufbewahrung > 0 ? (int) $aufbewahrung . ' Monate' : 'keine' ?></b><small>nach dem Abschluss</small></div>
     <?php foreach ($dienste as $d): ?>
-        <div class="kachel <?= $d['ok'] ? 'gut' : 'schlecht' ?>">
-            <span class="kachel-symbol"><?= icon($d['ok'] ? 'server' : 'x-kreis') ?></span>
-            <div><strong><?= e($d['name']) ?></strong><small><?= e($d['meldung']) ?> · <?= e(fmt_dt($d['zeit'], 'd.m. H:i')) ?></small></div>
-        </div>
+        <div class="kz <?= $d['ok'] ? 'ok' : 'warn' ?>"><span><?= e($d['name']) ?></span><b><?= $d['ok'] ? 'läuft' : 'Fehler' ?></b><small><?= e($d['meldung']) ?> · <?= e(fmt_dt($d['zeit'], 'd.m. H:i')) ?></small></div>
     <?php endforeach; ?>
 </div>
 
-<h2 class="abschnitt-titel">Letzte Einträge <span class="leise">(höchstens 500)</span></h2>
+<h2>Letzte Einträge <span class="leise klein">(höchstens 500)</span></h2>
 <?php if (!$eintraege): ?>
-    <div class="leer"><span class="leer-symbol"><?= icon('aktivitaet') ?></span><p>Noch keine Einträge.</p></div>
+    <div class="leer"><p>Noch keine Einträge.</p></div>
 <?php else: ?>
-<div class="tabelle-rahmen">
-<table class="tabelle">
+<div class="scroll">
+<table class="liste stack">
     <thead><tr><th scope="col">Zeit</th><th scope="col">Wer</th><th scope="col">Aktion</th><th scope="col">Bezug</th></tr></thead>
     <tbody>
     <?php foreach ($eintraege as $p): ?>
         <tr>
             <td class="nowrap leise"><?= e(fmt_dt($p['zeit'], 'd.m.Y H:i:s')) ?></td>
-            <td><?= $p['wer'] ? '<div class="person">' . avatar($p['wer'], 'klein') . '<span>' . e($p['wer']) . '</span></div>' : '<span class="leise">System</span>' ?></td>
-            <td><span class="aktion<?= str_contains($p['aktion'], 'fehlgeschlagen') ? ' schlecht' : '' ?>"><?= e($texte[$p['aktion']] ?? $p['aktion']) ?></span></td>
+            <td><?= $p['wer'] ? e($p['wer']) : '<span class="leise">System</span>' ?></td>
+            <td><?= str_contains($p['aktion'], 'fehlgeschlagen') ? '<span class="badge warn">' . e($texte[$p['aktion']] ?? $p['aktion']) . '</span>' : e($texte[$p['aktion']] ?? $p['aktion']) ?></td>
             <td class="klein"><?php if ($p['objekt'] === 'beschwerde' && $p['objekt_id']): ?><a href="/beschwerden/<?= (int) $p['objekt_id'] ?>">Beschwerde Nr. <?= (int) $p['objekt_id'] ?></a><?php elseif ($p['objekt'] === 'mitglied' && $p['objekt_id']): ?><a href="/mitglieder/<?= (int) $p['objekt_id'] ?>">Mitglied #<?= (int) $p['objekt_id'] ?></a><?php endif; ?>
                 <?php if ($p['details']): ?><span class="leise"><?= e(mb_strlen($p['details']) > 160 ? mb_substr($p['details'], 0, 160) . '…' : $p['details']) ?></span><?php endif; ?></td>
         </tr>

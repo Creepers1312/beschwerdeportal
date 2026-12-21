@@ -1,6 +1,5 @@
-<section class="karte mitte ergebnis">
-    <div class="erfolg-symbol warn" aria-hidden="true"><?= icon('warnung') ?></div>
-    <h1>Hinweis</h1>
-    <p class="lead"><?= e($meldung) ?></p>
-    <a class="knopf" href="/"><?= icon('pfeil-links') ?> Zum Formular <span class="en">/ back to the form</span></a>
+<section class="karte">
+    <h1><?= e(app_name()) ?></h1>
+    <div class="meldung fehler" role="alert"><?= e($meldung) ?></div>
+    <p><a class="btn" href="<?= e(url('/')) ?>"><?= e(t('Zum Formular', 'Back to the form')) ?></a></p>
 </section>

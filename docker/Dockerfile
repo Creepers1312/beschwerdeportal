@@ -39,6 +39,21 @@ CMD ["apache2-foreground"]
 
 # --- interner Bereich ---------------------------------------------------------------------------
 FROM basis AS intern
+# GD nur intern: hochgeladene Logos werden neu kodiert. Entwicklerpakete werden danach wieder entfernt,
+# nur die von gd.so gebrauchten Laufzeitbibliotheken bleiben (Verfahren wie im offiziellen PHP-Image).
+RUN gemerkt="$(apt-mark showmanual)" \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends libpng-dev libjpeg62-turbo-dev libwebp-dev \
+ && docker-php-ext-configure gd --with-jpeg --with-webp \
+ && docker-php-ext-install gd \
+ && apt-mark auto '.*' > /dev/null \
+ && apt-mark manual $gemerkt > /dev/null \
+ && find /usr/local/lib/php/extensions -name 'gd.so' -exec ldd '{}' ';' \
+    | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) next; gsub("^/(usr/)?", "", so); print so }' \
+    | sort -u | xargs -r dpkg-query --search | cut -d: -f1 | sort -u | xargs -r apt-mark manual > /dev/null \
+ && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false \
+ && rm -rf /var/lib/apt/lists/*
+COPY docker/php-intern.ini /usr/local/etc/php/conf.d/zz-intern.ini
 COPY docker/apache-intern.conf /etc/apache2/sites-enabled/intern.conf
 COPY docker/entrypoint-intern.sh /usr/local/bin/entrypoint-intern.sh
 COPY intern/ /var/www/intern/
