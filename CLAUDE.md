@@ -69,7 +69,7 @@ docker/   Dockerfile mit Zielen `intern`, `extern` und `sicherung` (intern + pg_
 ## Gestaltung
 - Einstellungen = Übersicht mit Kacheln (`.gruppe`, `.kacheln`, `a.kachel`, `.kachel.warn`) wie die Verwaltung im
   Besucherbuch; jede Kachel eine eigene Seite mit Zurück-Link (`.zurueck`). Neue Verwaltungspunkte dort als Kachel.
-- Mails (`App\Mailer::senden`): Tabellenlayout mit Inline-Styles (nur in Mails erlaubt), Logo als `cid:logo`,
+- Mails (`App\Mailer::senden`): Tabellenlayout mit Inline-Styles (nur in Mails erlaubt), Logo als `cid:logo` auf einem Kopfband in der Hausfarbe; Outlook-tauglich (Schrift an jedem Element, Abstände nur an `td`, `bgcolor`, Knopf per Rahmen),
   Hausfarbe, Kennzeichen `$marke`, nie Inhalte von Beschwerden.
 - Design angelehnt an das Besucherbuch: Seitenleiste `.seite` in der Akzentfarbe, mobil `.oben` + `.tabbar`,
   Bausteine `.karte`, `.btn.primaer`, `table.liste.stack`, `.tabs`, `.chip`, `.zweispaltig`, extern `.kopf`.

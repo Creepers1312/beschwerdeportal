@@ -23,6 +23,9 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
   Hinweis, dass Mails nie Inhalte von Beschwerden enthalten.
 
 ### Behoben
+- **Mails in Outlook 2016** (und anderen Outlook-Versionen für Windows): Schrift, Knopf und Kennzeichen erscheinen jetzt
+  wie gedacht statt in Times und ohne Abstände. Das Logo steht auf einem Band in der Hausfarbe – eine helle oder weiße
+  Fassung war auf dem hellgrauen Hintergrund bisher kaum zu sehen.
 - Nach einem Update zeigte der Browser manchmal noch das alte Aussehen (z. B. Einstellungen ohne Kacheln), bis man
   die Seite hart neu lud. Die Stylesheets tragen jetzt ihren Änderungszeitpunkt in der Adresse.
 - Unter Windows erschienen neben den Reitern („Offen“/„Abgeschlossen“) kleine Pfeile zum Blättern.

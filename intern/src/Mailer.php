@@ -90,42 +90,55 @@ final class Mailer
         $farbe = Konfiguration::farbe() ?? '#0e7490';
         $schrift = "Calibri,Carlito,'Segoe UI',-apple-system,Roboto,Helvetica,Arial,sans-serif";
 
-        $kopf = '<tr><td style="padding:0 4px 16px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-            . ($logo ? '<td valign="middle" style="padding-right:12px"><img src="cid:logo" width="' . $logo['breite'] . '" height="' . $logo['hoehe'] . '" alt="" style="display:block;border:0;width:' . $logo['breite'] . 'px;height:' . $logo['hoehe'] . 'px"></td>' : '')
-            . '<td valign="middle" style="font-size:16px;line-height:22px;font-weight:700;color:#374151' . ($logo ? ';border-left:1px solid #d1d5db;padding-left:12px' : '') . '">' . e(app_name()) . '</td>'
+        // Outlook (Word) erbt keine Schrift und kennt kein padding an <a>/<span>: Schrift an jedem Element,
+        // Abstände nur an Tabellenzellen, Farben zusätzlich als bgcolor, Knopf mit Rahmen statt padding.
+        $f = 'font-family:' . $schrift . ';';
+        $name = e(app_name());
+
+        // Kopfband in der Akzentfarbe: Das Logo ist eine helle Fassung für farbigen Hintergrund (wie im Portal)
+        $kopf = '<tr><td bgcolor="' . $farbe . '" style="background:' . $farbe . ';border-radius:10px 10px 0 0;padding:18px 34px">'
+            . '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+            . ($logo ? '<td valign="middle" style="padding:0 14px 0 0"><img src="cid:logo" width="' . $logo['breite'] . '" height="' . $logo['hoehe'] . '" alt="' . $name . '" style="display:block;border:0;width:' . $logo['breite'] . 'px;height:' . $logo['hoehe'] . 'px"></td>' : '')
+            // Name neben dem Logo, abgesetzt durch eine helle Linie
+            . '<td valign="middle" style="' . $f . 'font-size:16px;line-height:22px;font-weight:bold;color:#ffffff'
+            . ($logo ? ';border-left:1px solid #ffffff;padding:0 0 0 14px' : '') . '">' . $name . '</td>'
             . '</tr></table></td></tr>';
 
-        // helle Fläche aus der Akzentfarbe (90 % Weiß) – als #rrggbb, das versteht auch Outlook
+        // helle Fläche aus der Akzentfarbe (88 % Weiß) – als #rrggbb, das versteht auch Outlook
         $hell = vsprintf('#%02x%02x%02x', array_map(fn ($x) => (int) round(hexdec($x) * .12 + 255 * .88), str_split(substr($farbe, 1), 2)));
-        $kennzeichen = $marke !== '' ? '<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:' . $hell . ';color:' . $farbe
-            . ';font-size:12px;font-weight:700;line-height:16px;letter-spacing:.02em">&#9679;&nbsp; ' . e($marke) . '</span>' : '';
+        $kennzeichen = $marke !== '' ? '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+            . '<td bgcolor="' . $hell . '" style="background:' . $hell . ';border-radius:999px;padding:4px 12px;' . $f . 'font-size:12px;line-height:16px;font-weight:bold;color:' . $farbe . '">'
+            . '&#9679;&nbsp; ' . e($marke) . '</td></tr></table>' : '';
 
         $absaetze = '';
         foreach (preg_split('/\n\s*\n/', str_replace("\r", '', trim($text))) ?: [] as $a) {
-            $absaetze .= '<p style="margin:0 0 14px;font-size:16px;line-height:24px;color:#374151">' . nl2br(e(trim($a)), false) . '</p>';
+            $absaetze .= '<p style="margin:0 0 14px;' . $f . 'font-size:16px;line-height:24px;color:#374151">' . nl2br(e(trim($a)), false) . '</p>';
         }
 
-        $schalter = $link ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 6px"><tr><td style="border-radius:8px;background:' . $farbe . '">'
-            . '<a href="' . e($link) . '" style="display:inline-block;padding:12px 22px;font-size:15px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px">'
+        $schalter = $link ? '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 6px"><tr>'
+            . '<td bgcolor="' . $farbe . '" style="background:' . $farbe . ';border-radius:8px">'
+            . '<a href="' . e($link) . '" style="display:inline-block;border-top:12px solid ' . $farbe . ';border-bottom:12px solid ' . $farbe . ';border-left:22px solid ' . $farbe . ';border-right:22px solid ' . $farbe . ';'
+            . 'border-radius:8px;background:' . $farbe . ';' . $f . 'font-size:15px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none">'
             . e($knopf ?? 'Öffnen') . '&nbsp;&rarr;</a></td></tr></table>'
-            . '<p style="margin:14px 0 0;font-size:12px;line-height:18px;color:#6b7280">Falls der Knopf nicht funktioniert, diese Adresse im Browser öffnen:<br>'
-            . '<a href="' . e($link) . '" style="color:' . $farbe . ';word-break:break-all">' . e($link) . '</a></p>' : '';
+            . '<p style="margin:14px 0 0;' . $f . 'font-size:12px;line-height:18px;color:#6b7280">Falls der Knopf nicht funktioniert, diese Adresse im Browser öffnen:<br>'
+            . '<a href="' . e($link) . '" style="' . $f . 'color:' . $farbe . ';word-break:break-all">' . e($link) . '</a></p>' : '';
 
         return '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only">'
             . '<title>' . e($betreff) . '</title>'
-            . '<style>@media (max-width:480px){.innen{padding:24px 22px!important}h1{font-size:21px!important;line-height:28px!important}}</style></head>'
-            . '<body style="margin:0;padding:0;background:#f4f4f4;-webkit-text-size-adjust:100%">'
-            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4"><tr><td align="center" style="padding:32px 14px 28px">'
-            . '<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;font-family:' . $schrift . '">'
+            . '<style>@media (max-width:480px){.innen{padding:24px 22px!important}h1{font-size:21px!important;line-height:28px!important}}</style>'
+            . '<!--[if mso]><style>body,table,td,p,a,h1,span{font-family:Calibri,Arial,sans-serif!important}</style><![endif]--></head>'
+            . '<body bgcolor="#f4f4f4" style="margin:0;padding:0;background:#f4f4f4;-webkit-text-size-adjust:100%">'
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f4f4" style="background:#f4f4f4"><tr><td align="center" style="padding:32px 14px 28px">'
+            . '<table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px">'
             . $kopf
-            . '<tr><td style="background:#ffffff;border:1px solid #dddddd;border-top:4px solid ' . $farbe . ';border-radius:10px">'
-            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="innen" style="padding:30px 34px">'
+            . '<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #dddddd;border-top:0;border-radius:0 0 10px 10px">'
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="innen" style="padding:30px 34px;' . $f . '">'
             . $kennzeichen
-            . '<h1 style="margin:' . ($kennzeichen ? '16px' : '0') . ' 0 14px;font-size:23px;line-height:30px;font-weight:700;color:#111827">' . e($ueberschrift) . '</h1>'
+            . '<h1 style="margin:' . ($kennzeichen ? '16px' : '0') . ' 0 14px;' . $f . 'font-size:23px;line-height:30px;font-weight:bold;color:#111827">' . e($ueberschrift) . '</h1>'
             . $absaetze . $schalter
             . '</td></tr></table></td></tr>'
-            . '<tr><td align="center" style="padding:18px 24px 0;font-size:12px;line-height:18px;color:#9ca3af">' . e(self::fuss()) . '</td></tr>'
+            . '<tr><td align="center" style="padding:18px 24px 0;' . $f . 'font-size:12px;line-height:18px;color:#9ca3af">' . e(self::fuss()) . '</td></tr>'
             . '</table></td></tr></table></body></html>';
     }
 }
