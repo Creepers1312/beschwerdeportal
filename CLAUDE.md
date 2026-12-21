@@ -13,7 +13,10 @@ Entscheidungen oder Konventionen hier ergänzen (im selben PR wie die Änderung)
 - Arbeiten auf dem vorgegebenen Branch `claude/…`, als **Draft-PR** gegen `main`. Nach `main` nur auf ausdrücklichen Wunsch.
 - Jede Änderung mit Wirkung für Anwender oder Betrieb in `CHANGELOG.md` unter „[Unveröffentlicht]“.
   Beim Release: Version in `CHANGELOG.md` und `SCRIPT_VERSION` in `deploy.sh` anheben.
-- Aufbau bewusst wie Besucherbuch/Shopfloor (deploy.sh, .env als einzige Quelle, Betriebsarten port/proxy, Checkmk).
+- Betrieb über `deploy.sh`, `.env` als einzige Quelle, Betriebsarten port/proxy, Checkmk. Für andere nutzbar halten:
+  keine Annahmen über eine bestimmte Firma oder Infrastruktur, alles Betriebsspezifische über die `.env` oder `inhalte/`.
+- Lizenz AGPL-3.0-or-later (`LICENSE`); Symbole von Lucide (ISC, `LICENSES/ISC-Lucide.txt`). Neue fremde Bestandteile
+  mit Lizenz im README-Abschnitt „Lizenz“ nennen.
 
 ## Aufbau
 ```
@@ -61,4 +64,6 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
   abschließen, löschen, Mitglied einladen, Link einlösen, Rechte (403), CSRF (403), Passwortwechsel, Deaktivierung.
 - Rollen mit `psql` prüfen (extern: jede Tabelle „permission denied“).
 - `bash -n deploy.sh`, `shellcheck -S warning deploy.sh` (die Warnungen zu deutschen Anführungszeichen sind gewollt).
-- In der Sandbox ist `deb.debian.org` evtl. gesperrt: dann lässt sich das Image nicht bauen.
+- `tests/e2e.js` ist der Ablauf-Test im Repository (Umgebung: `INTERN_URL`, `EXTERN_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORT`,
+  `SESSION_CMD`); er läuft auch in `.github/workflows/pruefung.yml` nach `./deploy.sh --yes`. Neue Funktionen dort ergänzen.
+- Ist der Debian-Paketspiegel im Netz gesperrt, lässt sich das Image nicht bauen; dann lokal ohne Docker testen (s. o.).

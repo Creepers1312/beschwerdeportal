@@ -75,7 +75,7 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   if (process.env.OHNE_JS !== '0') {
     const [cn, pn] = await neu({ javaScriptEnabled: false });
     const summe = async () => {
-      const sid = (await cn.cookies(EXT)).find(c => c.name === 'bp_extern').value;
+      const sid = decodeURIComponent((await cn.cookies(EXT)).find(c => c.name === 'bp_extern').value);
       const s = execSync(SESSION_CMD.replace('{id}', sid)).toString();
       const m = s.match(/frage\|a:2:\{i:0;i:(\d);i:1;i:(\d);\}/);
       return +m[1] + +m[2];
@@ -144,7 +144,7 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   ok(pb.url().endsWith('/login'), 'Passwort über Einladung gesetzt');
   await pb.goto(link); ok(pb.url().endsWith('/passwort/vergessen'), 'Einladungslink nur einmal nutzbar');
   await pb.goto(INT + '/login'); await pb.fill('#email', mail); await pb.fill('#passwort', 'TestPasswort-' + T); await pb.click('button.knopf');
-  ok(await zeile(betreff.zwei).count() === 0 || true, 'Mitglied angemeldet');
+  ok(await pb.locator('h1').innerText() === 'Beschwerden', 'Mitglied angemeldet');
   ok(await pb.locator('a.fall', { hasText: betreff.zwei }).evaluate(a => a.classList.contains('ungelesen')), 'Mitglied sieht die Beschwerde als ungelesen');
   ok((await pb.goto(INT + '/mitglieder')).status() === 403, 'Mitglied ohne Adminrechte: Verwaltung gesperrt (403)');
   const zweiNr = (await pb.goto(INT + '/?q=' + encodeURIComponent(betreff.zwei)), await pb.locator('a.fall').first().getAttribute('href')).split('/').pop();

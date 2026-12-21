@@ -8,3 +8,6 @@ inhalte
 tests
 docs
 *.md
+.github
+LICENSES
+node_modules
