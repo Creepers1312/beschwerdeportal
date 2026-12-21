@@ -41,7 +41,13 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
   änderbare Werte (`mail.*`, `farbe`) stehen in `konfiguration` (`App\Konfiguration`), das Logo in `bild`.
   SMTP-Passwort mit `sodium_crypto_secretbox`, Schlüssel aus `APP_KEY` (intern und worker, nicht extern).
 - **Benutzerrollen** (`mitglied.rolle`): `mitglied` < `einstellungen` < `admin` (`Auth::ROLLEN`, `Auth::darf()`,
-  dritter Parameter der Route = Mindestrolle). Mindestens ein aktiver Administrator bleibt.
+  dritter Parameter der Route = Mindestrolle). Mindestens ein aktiver Administrator bleibt. Mailserver nur `admin`
+  (über ihn laufen die Reset-Links); gespeichertes SMTP-Passwort nur behalten, wenn Host/Port/User/Sicherheit gleich.
+- **Zeitliche Anonymität:** nichts, was die Uhrzeit einer Einreichung verrät – keine Zahlen zu neuen Beschwerden in
+  Checkmk/`dienst_status`, `einreichung_zaehler` nur laufende Stunde, Benachrichtigung gesammelt (`BENACHRICHTIGUNG_ZEITEN`).
+- „Passwort vergessen“: Mail über `mail_ausgang` (Link mit `APP_KEY` verschlüsselt) im worker, Bremse je IP in
+  `anfrage`. Anmeldebremse je IP, je Konto+IP und erst spät je Konto (keine Aussperrung von außen).
+- Zugriffsprotokoll intern ohne Query-String (`%U`), Protokoll ohne Anmelde-Eingaben.
 - **Uploads** nur intern (`docker/php-intern.ini`, eine Datei, 2 MB), Bilder mit GD neu als PNG erzeugt; GD nur im
   Image `intern`. extern hat `file_uploads = Off`.
 - **Anonymität extern:** kein CustomLog, `ErrorLogFormat` ohne `%a`, `eingang` nur als `date`, keine IP-Auswertung,
@@ -76,6 +82,10 @@ docker/   Dockerfile mit Zielen `intern` und `extern`, Apache (Port 8080, www-da
 - Playwright-Ablauf: einreichen (ungültige Prüfung, ohne JavaScript, Fallenfeld, Erfolg), Anmeldung, übernehmen, kommentieren,
   abschließen, löschen, Mitglied einladen, Link einlösen, Rechte (403), CSRF (403), Passwortwechsel, Deaktivierung.
 - Rollen mit `psql` prüfen (extern: jede Tabelle „permission denied“).
+- Checkmk: `./deploy.sh checkmk` – 11 Dienste, keine `@`, keine Messwerte bei „Beschwerden“/„Einreichungen“ (auch in der CI).
+  „Web“/„Formular“ prüft deploy.sh mit curl im Container (PHP hat `allow_url_fopen = Off`).
+- Angriffstests: nikto (git clone), sqlmap (pip), trivy als Image `mirror.gcr.io/aquasec/trivy` (ghcr.io ist gesperrt).
+  Viele Fehlanmeldungen lösen die Bremse aus – danach `DELETE FROM anmeldeversuch` in der Testdatenbank.
 - `bash -n deploy.sh`, `shellcheck -S warning deploy.sh` (die Warnungen zu deutschen Anführungszeichen sind gewollt).
 - `tests/e2e.js` ist der Ablauf-Test im Repository (Umgebung: `INTERN_URL`, `EXTERN_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORT`,
   `SESSION_CMD`); er läuft auch in `.github/workflows/pruefung.yml` nach `./deploy.sh --yes`. Neue Funktionen dort ergänzen.

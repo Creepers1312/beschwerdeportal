@@ -139,10 +139,10 @@ function sitzung_beenden(): void
  *  2. Ohne JavaScript stattdessen eine kurze Rechenfrage in Worten.
  *  3. Dazu Fallenfeld, Mindestzeit und das Stundenlimit in der Datenbank (beschwerde_einreichen).
  */
-const POW_BITS = 19;
+const POW_BITS = 20;
 
 /** Neues Formular: Token, Aufgabe für den Browser, Rechenfrage und Startzeit in der Sitzung. */
-function formular_vorbereiten(): void
+function formular_vorbereiten(bool $neu = true): void
 {
     sitzung();
     $_SESSION['token'] = bin2hex(random_bytes(32));
@@ -150,7 +150,8 @@ function formular_vorbereiten(): void
     $a = random_int(2, 9);
     $b = random_int(1, 9);
     $_SESSION['frage'] = [$a, $b];
-    $_SESSION['start'] ??= time();
+    // Mindestzeit ab dem Öffnen des Formulars (nach einer Fehlermeldung läuft sie weiter)
+    $_SESSION['start'] = $neu ? time() : ($_SESSION['start'] ?? time());
 }
 
 /** Text der Rechenfrage (für Browser ohne JavaScript). */

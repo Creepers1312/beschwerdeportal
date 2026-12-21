@@ -172,6 +172,11 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   ok(await pb.locator('a.fall', { hasText: betreff.zwei }).evaluate(a => a.closest('tr').classList.contains('ungelesen')), 'Mitglied sieht die Beschwerde als ungelesen');
   ok((await pb.goto(INT + '/mitglieder')).status() === 403, 'Rolle Einstellungen: Mitgliederverwaltung gesperrt (403)');
   ok((await pb.goto(INT + '/einstellungen')).status() === 200, 'Rolle Einstellungen: Einstellungen erreichbar');
+  {
+    const tok = await pb.locator('#logo input[name=_csrf]').inputValue();
+    const r = await pb.request.post(INT + '/einstellungen/mail', { form: { _csrf: tok, host: 'mail.angreifer.example', port: '25', sicherheit: 'keine' }, maxRedirects: 0 });
+    ok(r.status() === 403 && !(await pb.locator('#host').count()), 'Rolle Einstellungen: Mailserver nur für Administratoren (403)');
+  }
   const zweiNr = (await pb.goto(INT + '/?q=' + encodeURIComponent(betreff.zwei)), await pb.locator('a.fall').first().getAttribute('href')).split('/').pop();
   ok((await pb.request.post(`${INT}/beschwerden/${zweiNr}/abschliessen`, { form: { _csrf: 'falsch' } })).status() === 403, 'CSRF-Schutz greift (403)');
   await pb.goto(INT + '/konto');
@@ -198,6 +203,10 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   await pi.click('#mail button.btn.primaer');
   ok((await pi.locator('.meldung.ok').innerText()).includes('E-Mail-Einstellungen gespeichert'), 'E-Mail-Einstellungen gespeichert');
   ok(await pi.inputValue('#host') === 'mail.example.test', 'E-Mail-Einstellungen bleiben erhalten');
+  await pi.fill('#user', 'konto@example.test'); await pi.fill('#smtp_passwort', 'Geheim-' + T); await pi.click('#mail button.btn.primaer');
+  ok((await pi.getAttribute('#smtp_passwort', 'placeholder')).includes('gespeichert'), 'SMTP-Passwort gespeichert');
+  await pi.fill('#host', 'mail2.example.test'); await pi.click('#mail button.btn.primaer');
+  ok(!(await pi.getAttribute('#smtp_passwort', 'placeholder')).includes('gespeichert'), 'anderer Mailserver: altes Passwort wird nicht mitgeschickt');
   await pi.click('button:has-text("Werte aus der .env verwenden")');
   await pi.click('#farbe button:has-text("Standard")');
   await pi.click('button:has-text("Logo entfernen")');

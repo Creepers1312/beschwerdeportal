@@ -26,16 +26,68 @@ function status(string $name, bool $ok, string $meldung): void
               ON CONFLICT (name) DO UPDATE SET zeit = now(), ok = EXCLUDED.ok, meldung = EXCLUDED.meldung', [$name, $ok, $meldung]);
 }
 
+/**
+ * Darf jetzt benachrichtigt werden? BENACHRICHTIGUNG_ZEITEN (z. B. „08:00,12:00,16:00“) sammelt neue Beschwerden
+ * und meldet sie nur zu diesen Uhrzeiten: Sonst verrät die Uhrzeit der Mail (z. B. im Protokoll des Mailservers),
+ * wann jemand eine Beschwerde abgeschickt hat. „sofort“ meldet wie früher innerhalb einer Minute.
+ */
+function benachrichtigungFaellig(): bool
+{
+    $zeiten = strtolower(trim((string) env('BENACHRICHTIGUNG_ZEITEN', '08:00,12:00,16:00')));
+    if ($zeiten === 'sofort') {
+        return true;
+    }
+    $termine = [];
+    foreach (explode(',', $zeiten) as $z) {
+        if (preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', trim($z), $m)) {
+            $termine[] = (int) $m[1] * 60 + (int) $m[2];
+        }
+    }
+    if (!$termine) {
+        return true;
+    }
+    // Letzter Termin vor jetzt (heute oder gestern) – fällig, wenn seitdem noch nicht gemeldet wurde
+    $jetzt = (int) date('G') * 60 + (int) date('i');
+    $vorher = array_filter($termine, fn ($t) => $t <= $jetzt);
+    $termin = $vorher ? strtotime('today') + max($vorher) * 60 : strtotime('yesterday') + max($termine) * 60;
+    $zuletzt = Db::value("SELECT extract(epoch FROM zeit)::bigint FROM dienst_status WHERE name = 'Benachrichtigung'");
+    return $zuletzt === null || (int) $zuletzt < $termin;
+}
+
+/** Mails aus der Warteschlange („Passwort vergessen“). */
+function ausgang(): void
+{
+    foreach (Db::all("SELECT a.id, a.daten, a.erstellt < now() - interval '1 hour' AS alt, m.id AS mitglied_id, m.email, m.vorname
+                      FROM mail_ausgang a JOIN mitglied m ON m.id = a.mitglied_id ORDER BY a.id LIMIT 50") as $a) {
+        $gesendet = false;
+        try {
+            $gesendet = \App\Controller\PasswortController::resetMail(
+                ['id' => $a['mitglied_id'], 'email' => $a['email'], 'vorname' => $a['vorname']],
+                \App\Konfiguration::entschluesseln((string) $a['daten']));
+        } catch (Throwable $e) {
+            error_log('Warteschlange: ' . $e->getMessage());
+        }
+        if ($gesendet || $a['alt']) {  // nach einer Stunde ohne Erfolg verwerfen (der Link ist dann ohnehin bald abgelaufen)
+            Db::exec('DELETE FROM mail_ausgang WHERE id = ?', [$a['id']]);
+        }
+    }
+}
+
 function benachrichtigen(): void
 {
+    if (!benachrichtigungFaellig()) {
+        return;
+    }
     $ids = array_map('intval', array_column(Db::all('SELECT id FROM beschwerde WHERE NOT benachrichtigt ORDER BY id LIMIT 500'), 'id'));
     if (!$ids) {
+        status('Benachrichtigung', true, 'nichts zu melden');
         return;
     }
     $liste = '{' . implode(',', $ids) . '}';
     if (!Mailer::aktiv()) {
         Db::exec('UPDATE beschwerde SET benachrichtigt = true WHERE id = ANY(CAST(? AS bigint[]))', [$liste]);
-        status('Mailversand', true, 'kein Mailserver eingerichtet – ' . count($ids) . ' neue Beschwerde(n) nicht gemeldet');
+        status('Benachrichtigung', true, 'ohne Mailserver');
+        status('Mailversand', true, 'kein Mailserver eingerichtet – neue Beschwerden nicht per Mail gemeldet');
         return;
     }
     $empfaenger = Db::all('SELECT id, email, vorname FROM mitglied WHERE aktiv AND benachrichtigen AND passwort_hash IS NOT NULL');
@@ -50,22 +102,22 @@ function benachrichtigen(): void
                 . "\nMelden Sie sich an, um sie zu lesen. Aus Datenschutzgründen steht der Inhalt nicht in dieser Mail.",
                 'Beschwerden ansehen', app_url('/'));
         } catch (Throwable $e) {
-            $fehler[] = $m['email'] . ': ' . $e->getMessage();
+            $fehler[] = $e->getMessage();
+            error_log('Benachrichtigung an Mitglied ' . $m['id'] . ' nicht zugestellt: ' . $e->getMessage());
         }
     }
     if ($empfaenger && count($fehler) === count($empfaenger)) {
         // Niemand erreicht: beim nächsten Durchlauf erneut versuchen
-        status('Mailversand', false, 'Versand fehlgeschlagen: ' . mb_substr($fehler[0], 0, 300));
-        error_log('Benachrichtigung fehlgeschlagen: ' . implode('; ', $fehler));
-        return;
+        // ohne E-Mail-Adressen (PHPMailer nennt sie in manchen Fehlermeldungen) – Checkmk liest diesen Text
+        status('Mailversand', false, 'Versand fehlgeschlagen: ' . mb_substr((string) preg_replace('/\S+@\S+/', '…', $fehler[0]), 0, 300));
+        return;  // Termin bleibt fällig: beim nächsten Durchlauf erneut versuchen
     }
     Db::exec('UPDATE beschwerde SET benachrichtigt = true WHERE id = ANY(CAST(? AS bigint[]))', [$liste]);
+    status('Benachrichtigung', true, 'gemeldet');
+    // Ohne Anzahl und Uhrzeit der Beschwerden (Checkmk liest diesen Text)
     status('Mailversand', !$fehler, $fehler
-        ? 'teilweise fehlgeschlagen (' . count($fehler) . ' von ' . count($empfaenger) . ')'
-        : "$n neue Beschwerde(n) an " . count($empfaenger) . ' Mitglied(er) gemeldet');
-    foreach ($fehler as $f) {
-        error_log('Benachrichtigung nicht zugestellt: ' . $f);
-    }
+        ? 'teilweise fehlgeschlagen (' . count($fehler) . ' von ' . count($empfaenger) . ' Empfängern)'
+        : 'Benachrichtigungen werden zugestellt');
 }
 
 function aufraeumen(): void
@@ -80,7 +132,8 @@ function aufraeumen(): void
     }
     Db::exec("DELETE FROM anmeldeversuch WHERE zeit < now() - interval '30 days'");
     Db::exec("DELETE FROM passwort_link WHERE gueltig_bis < now() - interval '30 days'");
-    Db::exec("DELETE FROM einreichung_zaehler WHERE stunde < now() - interval '2 days'");
+    Db::exec("DELETE FROM einreichung_zaehler WHERE stunde < date_trunc('hour', now())");
+    Db::exec("DELETE FROM anfrage WHERE zeit < now() - interval '1 day'");
     Db::exec('DELETE FROM protokoll WHERE zeit < now() - make_interval(days => ?)', [max(30, env_int('PROTOKOLL_TAGE', 365))]);
 }
 
@@ -96,6 +149,7 @@ if ($modus === '--pruefen') {
 $letztesAufraeumen = 0;
 while (true) {
     try {
+        ausgang();
         benachrichtigen();
         if (time() - $letztesAufraeumen >= 3600) {
             aufraeumen();
@@ -113,5 +167,5 @@ while (true) {
     if ($modus === '--einmal') {
         break;
     }
-    sleep(60);
+    sleep(15);
 }

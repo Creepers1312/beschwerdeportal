@@ -31,6 +31,9 @@ session_set_cookie_params([
 session_start();
 
 header('Cache-Control: no-store');
+if (str_starts_with((string) env('APP_URL', ''), 'https://')) {
+    header('Strict-Transport-Security: max-age=31536000');
+}
 
 $r = new Router();
 $r->get('/login', [A::class, 'form'], null);
@@ -66,9 +69,9 @@ $r->post('/mitglieder/{id}/einladen', [M::class, 'einladen'], 'admin');
 $r->get('/protokoll', [V::class, 'protokoll'], 'admin');
 
 $r->get('/einstellungen', [E::class, 'index'], 'einstellungen');
-$r->post('/einstellungen/mail', [E::class, 'mail'], 'einstellungen');
-$r->post('/einstellungen/mail/test', [E::class, 'mailTest'], 'einstellungen');
-$r->post('/einstellungen/mail/zuruecksetzen', [E::class, 'mailZuruecksetzen'], 'einstellungen');
+$r->post('/einstellungen/mail', [E::class, 'mail'], 'admin');
+$r->post('/einstellungen/mail/test', [E::class, 'mailTest'], 'admin');
+$r->post('/einstellungen/mail/zuruecksetzen', [E::class, 'mailZuruecksetzen'], 'admin');
 $r->post('/einstellungen/logo', [E::class, 'logo'], 'einstellungen');
 $r->post('/einstellungen/logo/loeschen', [E::class, 'logoLoeschen'], 'einstellungen');
 $r->post('/einstellungen/farbe', [E::class, 'farbe'], 'einstellungen');

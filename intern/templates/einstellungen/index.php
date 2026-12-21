@@ -7,6 +7,12 @@
 </div>
 
 <div class="raster2">
+<?php if (!App\Core\Auth::admin()): ?>
+<section class="karte" id="mail">
+    <h2>E-Mail-Versand</h2>
+    <p class="leise">Den Mailserver ändern nur Administratoren: Über ihn laufen auch die Links für „Passwort vergessen“.</p>
+</section>
+<?php else: ?>
 <section class="karte" id="mail">
     <h2>E-Mail-Versand</h2>
     <p class="leise">Für Benachrichtigungen bei neuen Beschwerden, Einladungen und „Passwort vergessen“. Die Mails enthalten nie Inhalte von Beschwerden.</p>
@@ -32,7 +38,7 @@
             <label for="user">Benutzername<input id="user" name="user" value="<?= e($mail['user']) ?>" maxlength="200" autocomplete="off">
                 <span class="feldhinweis">Leer = ohne Anmeldung (interner Mailserver).</span></label>
             <label for="smtp_passwort">Passwort<input id="smtp_passwort" name="passwort" type="password" maxlength="500" autocomplete="new-password" placeholder="<?= $passwortGespeichert ? '•••••••• (gespeichert)' : '' ?>">
-                <span class="feldhinweis"><?= $passwortGespeichert ? 'Leer lassen = unverändert.' : 'Wird verschlüsselt gespeichert.' ?></span></label>
+                <span class="feldhinweis"><?= $passwortGespeichert ? 'Leer lassen = unverändert (bei anderem Server oder Benutzer neu eingeben).' : 'Wird verschlüsselt gespeichert.' ?></span></label>
         </div>
         <?php if ($passwortGespeichert): ?>
             <label class="check"><input type="checkbox" name="passwort_loeschen" value="1"> <span>Gespeichertes Passwort entfernen</span></label>
@@ -51,6 +57,7 @@
         <?php endif; ?>
     </div>
 </section>
+<?php endif; ?>
 
 <div class="stapel">
 <section class="karte" id="logo">

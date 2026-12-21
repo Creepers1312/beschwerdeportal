@@ -9,8 +9,14 @@ const BESCHWERDE_MAX = 20000;
 const MIN_SEKUNDEN = 3;
 
 header('Cache-Control: no-store');
+if (str_starts_with((string) env('EXTERN_URL', ''), 'https://')) {
+    header('Strict-Transport-Security: max-age=31536000');
+}
 $pfad = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($methode === 'HEAD') {
+    $methode = 'GET';  // Apache sendet bei HEAD nur die Kopfzeilen
+}
 
 try {
     switch ("$methode $pfad") {
@@ -24,7 +30,7 @@ try {
             $beschwerde = feld('beschwerde', BESCHWERDE_MAX);
             $token = is_string($_POST['token'] ?? null) ? $_POST['token'] : '';
             $formular = function (?string $fehler, int $status = 422) use ($betreff, $beschwerde): never {
-                formular_vorbereiten();
+                formular_vorbereiten(false);
                 seite('formular', ['betreff' => $betreff, 'beschwerde' => $beschwerde, 'fehler' => $fehler], $status);
             };
 

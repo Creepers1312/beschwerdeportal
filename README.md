@@ -12,7 +12,8 @@ und bindet vorhandene Systeme an (Reverse Proxy, Mailserver, Checkmk, Sicherungs
   endgültig löschen, automatische Löschung nach Frist.
 - **Verwaltung**: Mitglieder anlegen (Einladung per Mail, Passwort legt jedes Mitglied selbst fest), Rechte,
   deaktivieren, Protokoll (wer hat wann was getan – nie Inhalte), Zustand der Dienste.
-- **Benachrichtigung**: Mail an alle Mitglieder bei neuen Beschwerden – ohne Inhalt, nur mit Link.
+- **Benachrichtigung**: Mail an alle Mitglieder bei neuen Beschwerden – ohne Inhalt, nur mit Link, gesammelt zu festen
+  Uhrzeiten (damit die Uhrzeit der Mail nicht verrät, wann jemand eine Beschwerde abgeschickt hat).
 
 ---
 
@@ -62,8 +63,8 @@ Schlüssel. Heute: getrennte Container mit jeweils nur den Rechten, die sie brau
 | **Getrennte Netze** | `extern` erreicht nur die Datenbank – nicht `intern`, nicht `worker`, nicht das Internet über die DB-Netze. Die DB-Netze sind `internal`. |
 | **Anonymität** | Kein Access-Log im externen Apache, Fehlerprotokoll ohne Client-IP, nur Eingangsdatum ohne Uhrzeit, kein Referrer, keine externen Schriften/Skripte, Sitzungs-Cookie nur für die Sicherheitsprüfung und nach dem Absenden gelöscht. |
 | **Gehärtete Container** | `read_only`, `cap_drop: ALL`, `no-new-privileges`, Apache als `www-data` auf Port 8080, Speicher-/CPU-Grenzen, Log-Rotation, `disable_functions` für Shell-Aufrufe. Datei-Uploads nur im internen Bereich für das Logo (eine Datei, höchstens 2 MB, wird als PNG neu erzeugt); das Formular nimmt keine Dateien an. |
-| **Anmeldung** | Passwörter mit bcrypt (PHP `password_hash`), Bremse gegen Durchprobieren je IP und Konto, Sitzungen `HttpOnly`/`SameSite=Strict`/`Secure`, automatische Abmeldung nach Leerlauf, sofortige Abmeldung bei Deaktivierung oder Passwortwechsel, CSRF-Schutz bei jedem Formular. |
-| **Passwort vergessen / Einladung** | Zufälliger Einmal-Link (in der DB nur als SHA-256), 60 Minuten bzw. 7 Tage gültig. Das alte Portal schickte den Passwort-Hash im Link mit – das ist vorbei. |
+| **Anmeldung** | Passwörter mit bcrypt (PHP `password_hash`), Bremse gegen Durchprobieren je IP und Konto (Fehlversuche von fremden Adressen sperren niemanden dauerhaft aus), „Passwort vergessen“ antwortet immer gleich schnell und verrät keine Konten, HSTS bei https, Sitzungen `HttpOnly`/`SameSite=Strict`/`Secure`, automatische Abmeldung nach Leerlauf, sofortige Abmeldung bei Deaktivierung oder Passwortwechsel, CSRF-Schutz bei jedem Formular. |
+| **Passwort vergessen / Einladung** | Zufälliger Einmal-Link (in der DB nur als SHA-256), 60 Minuten bzw. 7 Tage gültig, nicht im Zugriffsprotokoll. Das alte Portal schickte den Passwort-Hash im Link mit – das ist vorbei. |
 | **HTTP-Header** | strenge Content-Security-Policy (keine Inline-Skripte), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. |
 | **Flutbremse** | höchstens `EINREICHUNG_LIMIT_STUNDE` Beschwerden je Stunde; der Wert steht in der Datenbank, der externe Teil kann ihn nicht ändern. Dazu eine Rechenaufgabe, die der Browser unbemerkt löst (Proof of Work, ohne Dienste von Dritten; ohne JavaScript eine Rechenfrage in Worten), unsichtbares Fallenfeld und Mindest-Ausfüllzeit. |
 
@@ -101,8 +102,10 @@ Weitere Mitglieder legt der Administrator danach in der Oberfläche unter **Mitg
 | Rolle | darf |
 |---|---|
 | Mitglied | Beschwerden lesen, übernehmen, kommentieren, abschließen und löschen |
-| Einstellungen | zusätzlich unter **Einstellungen** Mailserver, Logo und Hausfarbe ändern |
-| Administrator | zusätzlich Mitglieder verwalten und das Protokoll ansehen |
+| Einstellungen | zusätzlich unter **Einstellungen** Logo und Hausfarbe ändern |
+| Administrator | zusätzlich Mailserver einstellen, Mitglieder verwalten und das Protokoll ansehen |
+
+Den Mailserver ändern bewusst nur Administratoren: Über ihn laufen auch die Links für „Passwort vergessen“.
 
 Mindestens ein aktiver Administrator bleibt immer erhalten.
 
@@ -150,9 +153,10 @@ Im externen Bereich wird die IP bewusst nie ausgewertet.
 
 `MAIL_HOST`, `MAIL_PORT`, `MAIL_SICHERHEIT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` in der `.env`
 (fragt `deploy.sh` bei der Installation ab) – oder bequemer in der Oberfläche unter **Einstellungen → E-Mail**
-(Rolle „Einstellungen“ oder „Administrator“, mit Knopf für eine Testmail). Sobald dort ein Mailserver gespeichert
+(nur Administratoren, mit Knopf für eine Testmail). Sobald dort ein Mailserver gespeichert
 ist, gelten alle Mailwerte aus der Oberfläche und die `.env` wird für Mails nicht mehr gelesen; „Werte aus der .env
-verwenden“ stellt zurück. Das Passwort wird dabei mit `APP_KEY` aus der `.env` verschlüsselt gespeichert.
+verwenden“ stellt zurück. Das Passwort wird dabei mit `APP_KEY` aus der `.env` verschlüsselt gespeichert; wer Server,
+Port, Benutzer oder Verschlüsselung ändert, muss es neu eingeben (es wird nie an einen anderen Server geschickt).
 Über die `.env`: danach `./deploy.sh` und testen:
 
 ```bash
@@ -162,16 +166,39 @@ verwenden“ stellt zurück. Das Passwort wird dabei mit `APP_KEY` aus der `.env
 Ohne Mailserver funktioniert alles außer Benachrichtigung und „Passwort vergessen“; Einladungslinks zeigt die
 Oberfläche dann zum persönlichen Weitergeben an.
 
+Neue Beschwerden meldet der Hintergrunddienst gesammelt zu den Uhrzeiten in `BENACHRICHTIGUNG_ZEITEN`
+(Vorgabe `08:00,12:00,16:00`). Mails gehen meist über den zentralen Mailserver der Firma, dessen Protokoll die
+Uhrzeit festhält – bei sofortigem Versand ließe sich daraus zusammen mit den Proxy-Protokollen der Firma unter Umständen
+ablesen, wer die Beschwerde abgeschickt hat. `BENACHRICHTIGUNG_ZEITEN=sofort` meldet wie früher innerhalb einer Minute.
+
 ### Checkmk
 
 ```bash
 ./deploy.sh checkmk installieren
 ```
 
-Legt einen Local Check beim Agenten an (alle 5 Minuten). Dienste: Container, Sicherung (Alter), Datenbank,
-Schlüssel, Hintergrunddienst, Mailversand, Beschwerden (Warnung, wenn eine offene Beschwerde seit
-`CHECKMK_UNGELESEN_TAGE` Tagen von niemandem gelesen wurde), Anmeldungen (Fehlversuche). Ausgegeben werden
-nur Zustände und Zahlen, nie Inhalte.
+Legt `/usr/lib/check_mk_agent/local/300/beschwerdeportal_<projekt>` an; der Agent ruft den Check alle 5 Minuten im
+Hintergrund auf (Projektordner und `deploy.sh` müssen root gehören, sonst verweigert `deploy.sh` das Eintragen).
+Danach in Checkmk beim Host die Service-Erkennung ausführen. `./deploy.sh checkmk` zeigt die Ausgabe direkt,
+`./deploy.sh checkmk entfernen` trägt den Check wieder aus.
+
+| Dienst | Prüft | Warnung / kritisch |
+|---|---|---|
+| Container | intern, extern, worker und Datenbank laufen (Docker-Health) | – / gestoppt oder unhealthy |
+| Sicherung | Alter der neuesten Sicherung | 30 h / 72 h oder keine (`CHECKMK_SICHERUNG_STUNDEN=30;72`) |
+| Web | interner Bereich antwortet, Antwortzeit | über 5 s / keine Antwort |
+| Formular | öffentliches Formular antwortet (mit Datenbankzugriff), Antwortzeit | über 5 s / keine Antwort |
+| Datenbank | Verbindung, Größe, alle Migrationen eingespielt | Migration fehlt / keine Verbindung |
+| Schluessel | privater und öffentlicher Schlüssel der Inhalte passen zusammen | – / passen nicht |
+| Hintergrunddienst | meldet sich regelmäßig (Benachrichtigungen, Löschfrist) | Fehler / seit 10 min still |
+| Mailversand | Mailserver eingerichtet, letzter Versand erfolgreich | kein Mailserver / Versand fehlgeschlagen |
+| Beschwerden | offene Beschwerde seit `CHECKMK_UNGELESEN_TAGE` Tagen von niemandem gelesen | ab 1 / – |
+| Einreichungen | Obergrenze je Stunde erreicht (Spam-Welle?) | erreicht / – |
+| Anmeldungen | fehlgeschlagene Anmeldungen in der letzten Stunde | 30 / 100 |
+
+Ausgegeben werden nur Zustände und wenige Zahlen, nie Inhalte, Namen oder E-Mail-Adressen. Bewusst fehlen Zahlen
+zu neuen Beschwerden und Einreichungen: Checkmk speichert Messwerte alle 5 Minuten, daraus ließe sich die Uhrzeit
+einer Beschwerde ablesen.
 
 ### Sicherungen
 
@@ -264,6 +291,7 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 | `AUFBEWAHRUNG_MONATE` | 24 | abgeschlossene Beschwerden danach automatisch löschen (0 = nie) |
 | `SITZUNG_MINUTEN` | 30 | Abmeldung nach Leerlauf |
 | `EINREICHUNG_LIMIT_STUNDE` | 30 | Flutbremse für das Formular |
+| `BENACHRICHTIGUNG_ZEITEN` | 08:00,12:00,16:00 | Uhrzeiten für die Mail bei neuen Beschwerden (`sofort` = innerhalb einer Minute) |
 | `MAIL_*` | – | zentraler Mailserver (die Oberfläche unter „Einstellungen“ hat Vorrang) |
 | `AKZENT_FARBE` | Petrol | Hausfarbe für Seitenleiste, Knöpfe und Kopf des Formulars, z. B. `#0e7c66` (die Oberfläche hat Vorrang) |
 | `APP_KEY` | – | Schlüssel für das SMTP-Passwort aus der Oberfläche; legt `./deploy.sh` an |

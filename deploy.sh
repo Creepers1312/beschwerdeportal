@@ -745,6 +745,17 @@ importieren() {
 # Local Check: jede Zeile „Status "Dienst" Messwerte Text“. Der Agent ruft das im Hintergrund alle
 # 5 Minuten auf (Unterordner local/300). Gibt nur Zustände und Zahlen aus, keine Inhalte.
 checkmk_name() { local p; p=$(projektname); [ "$p" = beschwerdeportal ] && echo "Beschwerdeportal" || echo "Beschwerdeportal $p"; }
+checkmk_web() {
+  local name=$1 dienst=$2 container=$3 pfad=$4 text=$5 antwort code zeit
+  if [[ "$fehlt" == *"$container"* ]]; then echo "2 \"$name $dienst\" - $text: Container läuft nicht"; return 0; fi
+  antwort=$(compose exec -T "$container" curl -s -o /dev/null -m 10 -w '%{http_code} %{time_total}' "http://127.0.0.1:8080$pfad" 2>/dev/null || true)
+  code=${antwort%% *}; zeit=$(awk -v t="${antwort##* }" 'BEGIN{printf "%.3f", t+0}')
+  if [ "$code" = 200 ]; then
+    echo "$(awk -v t="$zeit" 'BEGIN{print (t>5)?1:0}') \"$name $dienst\" antwortzeit=$zeit;5;10 $text antwortet in $zeit s"
+  else
+    echo "2 \"$name $dienst\" antwortzeit=$zeit;5;10 $text antwortet nicht (HTTP ${code:-–})"
+  fi
+}
 checkmk_ausgeben() {
   local name dienst status fehlt="" alter stufen warn crit neueste
   name=$(checkmk_name)
@@ -760,7 +771,7 @@ checkmk_ausgeben() {
   stufen=$(env_get CHECKMK_SICHERUNG_STUNDEN); stufen=${stufen:-30;72}
   warn=${stufen%%;*}; crit=${stufen##*;}
   [[ "$warn" =~ ^[0-9]+$ && "$crit" =~ ^[0-9]+$ ]] || { warn=30; crit=72; }
-  neueste=$(find "$(backup_dir)" -maxdepth 1 -type f \( -name "$(projektname)_*.sql.gz" -o -name "$(projektname)_*.sql.gz.age" \) -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -n1)
+  neueste=$(find "$(backup_dir)" -maxdepth 1 -type f \( -name "$(projektname)_*.sql.gz" -o -name "$(projektname)_*.sql.gz.age" \) -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -n1 || true)  # Ordner fehlt evtl. noch
   if [ -z "$neueste" ]; then
     echo "2 \"$name Sicherung\" - keine Sicherung gefunden – täglich sichern, siehe README"
   else
@@ -769,8 +780,13 @@ checkmk_ausgeben() {
     echo "$status \"$name Sicherung\" alter=$alter;$warn;$crit letzte Sicherung vor $alter h ($([[ "$neueste" == *.age ]] && echo verschlüsselt || echo unverschlüsselt))"
   fi
 
+  # Web und Formular: Seite direkt im Container abrufen (ohne Sitzung; extern ohne Zugriffsprotokoll).
+  # /datenschutz liest Logo/Farbe aus der Datenbank, /login prüft PHP und Sitzungen.
+  checkmk_web "$name" Web intern /login "interner Bereich"
+  checkmk_web "$name" Formular extern /datenschutz Formular
+
   if [[ "$fehlt" == *intern* ]] || ! compose exec -T intern php bin/checkmk.php "$name" 2>/dev/null; then
-    for dienst in Datenbank Schluessel Hintergrunddienst Mailversand Beschwerden Anmeldungen; do
+    for dienst in Datenbank Schluessel Hintergrunddienst Mailversand Beschwerden Einreichungen Anmeldungen; do
       echo "3 \"$name $dienst\" - unbekannt – interner Container läuft nicht"
     done
   fi
@@ -783,6 +799,12 @@ checkmk_einrichten() {
     installieren)
       [ "$(id -u)" -eq 0 ] || die "Bitte als root ausführen."
       [ -d "${MK_LIBDIR:-/usr/lib/check_mk_agent}" ] || die "Checkmk-Agent nicht gefunden (${MK_LIBDIR:-/usr/lib/check_mk_agent} fehlt) – zuerst den Agenten installieren."
+      # Der Agent ruft deploy.sh als root auf: Ordner und Skript dürfen nur root gehören und nur für root beschreibbar sein
+      local pfad
+      for pfad in "$PWD" "$PWD/deploy.sh"; do
+        [ "$(stat -c %u "$pfad")" = 0 ] && [ -z "$(find "$pfad" -maxdepth 0 -perm /022)" ] \
+          || die "$pfad muss root gehören und darf nur für root beschreibbar sein (chown root: … && chmod go-w …) – sonst könnte jemand über Checkmk Befehle als root ausführen."
+      done
       mkdir -p "$(dirname "$f")"
       printf '#!/bin/sh\n# Beschwerdeportal – Checkmk Local Check, angelegt von deploy.sh (entfernen: %s checkmk entfernen)\nexec %s checkmk\n' \
         "$PWD/deploy.sh" "$PWD/deploy.sh" > "$f"
