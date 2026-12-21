@@ -42,8 +42,8 @@ final class Mitglieder
         if (Mailer::aktiv()) {
             try {
                 Mailer::senden($m['email'], 'Einladung zum ' . app_name(), 'Willkommen im ' . app_name(),
-                    "Hallo {$m['vorname']},\n\nfür Sie wurde ein Zugang zum " . app_name() . " angelegt. Über den folgenden Link legen Sie Ihr Passwort fest. Der Link ist 7 Tage gültig und funktioniert nur einmal.",
-                    'Passwort festlegen', $link);
+                    "Hallo {$m['vorname']},\n\nfür Sie wurde ein Zugang zum " . app_name() . " angelegt. Über den Knopf legen Sie Ihr eigenes Passwort fest – danach melden Sie sich mit Ihrer E-Mail-Adresse an.\n\nDer Link ist 7 Tage gültig und funktioniert nur einmal.",
+                    'Passwort festlegen', $link, 'Einladung');
                 return null;
             } catch (\Throwable $e) {
                 error_log('Einladung an Mitglied ' . $id . ' nicht versendet: ' . $e->getMessage());

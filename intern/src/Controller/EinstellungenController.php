@@ -94,7 +94,9 @@ final class EinstellungenController
     {
         $an = (string) Auth::user()['email'];
         try {
-            Mailer::senden($an, 'Testmail – ' . app_name(), 'Testmail', 'Der Mailversand des ' . app_name() . ' funktioniert.', 'Portal öffnen', app_url('/'));
+            Mailer::senden($an, 'Testmail – ' . app_name(), 'Der Mailversand funktioniert',
+                'Diese Testmail wurde unter Einstellungen › E-Mail angefordert. Benachrichtigungen über neue Beschwerden, Einladungen und „Passwort vergessen“ kommen so an.',
+                'Portal öffnen', app_url('/'), 'Testmail');
             flash('ok', "Testmail an $an versendet.");
         } catch (\Throwable $e) {
             flash('fehler', 'Versand fehlgeschlagen: ' . mb_substr($e->getMessage(), 0, 200));
