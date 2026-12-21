@@ -61,7 +61,8 @@ final class Auth
         $ok = password_verify(mb_substr($passwort, 0, 1024), $u['passwort_hash'] ?? self::ATTRAPPE) && $u !== null && $u['passwort_hash'] !== null;
         Anmeldeschutz::merken($kennung, $ok);
         if (!$ok) {
-            Db::log('login_fehlgeschlagen', null, null, ['kennung' => $kennung]);
+            // Nur das Konto (falls es existiert) – nie die Eingabe selbst: manchmal steht dort versehentlich ein Passwort
+            Db::log('login_fehlgeschlagen', $u ? 'mitglied' : null, $u ? (int) $u['id'] : null);
             return false;
         }
         if (password_needs_rehash($u['passwort_hash'], PASSWORD_DEFAULT)) {

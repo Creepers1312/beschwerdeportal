@@ -51,12 +51,24 @@ jobs:
           # Das Formular darf keine Tabelle lesen
           wert() { grep "^$1=" .env | cut -d= -f2-; }
           DB_USER=$(wert DB_USER); DB_NAME=$(wert DB_NAME); DB_EXTERN_PASSWORD=$(wert DB_EXTERN_PASSWORD)
-          for t in beschwerde kommentar mitglied einstellung; do
+          for t in beschwerde kommentar mitglied einstellung konfiguration bild einreichung_zaehler mail_ausgang anfrage anmeldeversuch protokoll; do
             aus=$(docker compose exec -T -e PGPASSWORD="$DB_EXTERN_PASSWORD" db \
                     psql -h 127.0.0.1 -U "${DB_USER}_extern" -d "$DB_NAME" -c "SELECT 1 FROM $t LIMIT 1" 2>&1 || true)
             echo "$t: $aus"
             echo "$aus" | grep -q "permission denied" || { echo "::error::Rolle extern darf $t lesen"; exit 1; }
           done
+      - name: Checkmk
+        run: |
+          aus=$(./deploy.sh checkmk); echo "$aus"
+          n=$(printf '%s\n' "$aus" | grep -cE '^[0-3] "Beschwerdeportal [^"]+" [^ ]+ .+$')
+          [ "$n" = 11 ] || { echo "::error::11 Dienste erwartet, $n gefunden"; exit 1; }
+          for d in Container Web Formular Datenbank Schluessel Hintergrunddienst Einreichungen Anmeldungen; do
+            printf '%s\n' "$aus" | grep -qE "^0 \"Beschwerdeportal $d\"" || { echo "::error::$d nicht OK"; exit 1; }
+          done
+          # Anonymität: keine E-Mail-Adressen, keine Zahlen zu Beschwerden oder Einreichungen
+          ! printf '%s\n' "$aus" | grep -q '@' || { echo "::error::E-Mail-Adresse in der Ausgabe"; exit 1; }
+          ! printf '%s\n' "$aus" | grep -E '"Beschwerdeportal (Beschwerden|Einreichungen)"' | grep -qvE '^[0-3] "[^"]+" - ' \
+            || { echo "::error::Messwerte zu Beschwerden/Einreichungen"; exit 1; }
       - name: Protokolle bei Fehler
         if: failure()
         run: docker compose logs --tail=200

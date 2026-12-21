@@ -11,7 +11,10 @@ use App\Konfiguration;
 use App\Logo;
 use App\Mailer;
 
-/** E-Mail-Versand und Erscheinungsbild (Rolle „Einstellungen“ und Administratoren). */
+/**
+ * Erscheinungsbild (Rolle „Einstellungen“) und E-Mail-Versand (nur Administratoren: über den Mailserver laufen auch
+ * die Links für „Passwort vergessen“ – wer ihn umlenkt, könnte sonst fremde Konten übernehmen).
+ */
 final class EinstellungenController
 {
     public function index(): void
@@ -62,9 +65,14 @@ final class EinstellungenController
                 Konfiguration::setzen('mail.passwort', null);
             } elseif ($passwort !== '') {
                 Konfiguration::setzen('mail.passwort', Konfiguration::verschluesseln(mb_substr($passwort, 0, 500)));
-            } elseif ($alt['passwort'] !== '' && Konfiguration::get('mail.passwort') === null) {
-                // Erstmals aus der .env übernommen: Passwort von dort mitnehmen
-                Konfiguration::setzen('mail.passwort', Konfiguration::verschluesseln($alt['passwort']));
+            } elseif ($alt['passwort'] !== '' && [$alt['host'], $alt['port'], $alt['user'], $alt['sicherheit']] === [$host, $port, $user, $sicherheit]) {
+                // Gleicher Server, gleiches Konto: gespeichertes Passwort (bzw. das aus der .env) behalten
+                if (Konfiguration::get('mail.passwort') === null) {
+                    Konfiguration::setzen('mail.passwort', Konfiguration::verschluesseln($alt['passwort']));
+                }
+            } else {
+                // Anderer Server oder anderes Konto: das alte Passwort nie an einen neuen Server schicken
+                Konfiguration::setzen('mail.passwort', null);
             }
         });
         Db::log('einstellungen_mail', null, null, ['host' => $host, 'port' => $port]);
@@ -89,7 +97,7 @@ final class EinstellungenController
             Mailer::senden($an, 'Testmail – ' . app_name(), 'Testmail', 'Der Mailversand des ' . app_name() . ' funktioniert.', 'Portal öffnen', app_url('/'));
             flash('ok', "Testmail an $an versendet.");
         } catch (\Throwable $e) {
-            flash('fehler', 'Versand fehlgeschlagen: ' . $e->getMessage());
+            flash('fehler', 'Versand fehlgeschlagen: ' . mb_substr($e->getMessage(), 0, 200));
         }
         redirect('/einstellungen');
     }

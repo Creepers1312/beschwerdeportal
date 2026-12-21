@@ -5,6 +5,28 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Sicherheit (Ergebnis der Sicherheitsprüfung)
+- **Mailserver nur noch für Administratoren.** Bisher konnte die Rolle „Einstellungen“ den Mailserver umlenken und
+  so über „Passwort vergessen“ fremde Konten übernehmen oder das gespeicherte SMTP-Passwort abgreifen. Zusätzlich wird
+  ein gespeichertes Passwort nie mehr an einen geänderten Server geschickt – es muss dann neu eingegeben werden.
+- **Anonymität:** Benachrichtigungen über neue Beschwerden gehen gesammelt zu festen Uhrzeiten raus
+  (`BENACHRICHTIGUNG_ZEITEN`, Vorgabe `08:00,12:00,16:00`; `sofort` = wie bisher). Checkmk gibt keine Zahlen zu neuen
+  Beschwerden und Einreichungen mehr aus, der Zähler der Flutbremse behält nur die laufende Stunde. So lässt sich die
+  Uhrzeit einer Beschwerde weder aus Mailserver- noch aus Checkmk-Protokollen ablesen.
+- **Anmeldebremse:** Fehlversuche von fremden Adressen können ein Konto nicht mehr dauerhaft sperren.
+- **„Passwort vergessen“** antwortet immer gleich schnell (Versand über den Hintergrunddienst, Link verschlüsselt
+  zwischengespeichert) und ist je Adresse auf 10 Anfragen pro Stunde begrenzt – vorhandene Konten lassen sich nicht
+  mehr erraten.
+- Links zum Passwort setzen stehen nicht mehr im Zugriffsprotokoll; fehlgeschlagene Anmeldungen speichern im Protokoll
+  nicht mehr die Eingabe (dort stand manchmal versehentlich ein Passwort).
+- Sicherheitsprüfung des Formulars: Mindestzeit gilt für jedes neu geöffnete Formular, Rechenaufgabe etwas schwerer.
+- HSTS-Kopfzeile, wenn die Adresse mit https beginnt. `./deploy.sh checkmk installieren` prüft, dass Projektordner
+  und `deploy.sh` nur root gehören (der Check läuft als root).
+
+### Behoben
+- Logo-Upload zwischen 512 KB und 2 MB scheiterte am Webserver.
+- Das Formular antwortete auf `HEAD`-Anfragen (z. B. von Überwachungen) mit „nicht gefunden“.
+
 ### Geändert
 - Design angelehnt an das Besucherbuch: Seitenleiste in der Hausfarbe, schlichte weiße Karten auf hellgrauem Grund,
   Schrift Calibri, auf dem Handy mit Kopfzeile und Leiste unten. Formular und interner Bereich sehen gleich aus.
@@ -24,6 +46,9 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
   Docker-Volume. Bestehende Installationen zieht `./deploy.sh` beim nächsten Update automatisch um.
 
 ### Neu
+- **Checkmk** wie im Besucherbuch: neue Dienste „Web“ und „Formular“ (Seiten antworten, Antwortzeit),
+  „Datenbank“ mit Größe und Migrationen, „Einreichungen“ (Warnung, wenn die Obergrenze je Stunde erreicht ist –
+  Spam-Welle), „Anmeldungen“ mit kritischer Schwelle. Fehlertexte enthalten keine E-Mail-Adressen.
 - Formular auf **Deutsch und Englisch** mit Umschalter oben rechts. Ohne Auswahl gilt die Sprache des Browsers;
   die Wahl bleibt über alle Seiten erhalten, ohne zusätzliches Cookie. Eigene englische Datenschutzerklärung
   optional als `inhalte/datenschutz.en.html` (sonst gilt die deutsche bzw. der mitgelieferte englische Text).
