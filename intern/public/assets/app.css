@@ -297,3 +297,69 @@ ul.punkte { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 /* Gelesene Beschwerden normal, ungelesene fett */
 .liste a.fall { font-weight: 500; }
 .liste tr.ungelesen a.fall { font-weight: 800; }
+
+/* ---------- Handy: lebendiger (nur CSS, kein JavaScript) ---------- */
+@keyframes rein { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (max-width: 800px) {
+    body.mit-nav { background: linear-gradient(var(--akzent-hell), var(--bg) 260px) no-repeat, var(--bg); }
+    .oben { box-shadow: 0 2px 12px rgb(0 0 0 / .18); }
+    .oben .konto { transition: background .15s; }
+    .oben .konto:active { background: rgb(255 255 255 / .35); }
+    main.inhalt > .kopf h1 { font-size: 30px; }
+
+    /* Reiter als Umschalter */
+    .tabs { box-shadow: none; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 12px; padding: 4px; gap: 4px; }
+    .tabs a { flex: 1; text-align: center; border: 0; border-radius: 9px; padding: 9px 12px; transition: background .2s, color .2s, box-shadow .2s; }
+    .tabs a[aria-current] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
+
+    /* Filter in einer wischbaren Zeile */
+    .chips { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 14px; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px;
+             mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; scroll-snap-align: start; transition: background .15s, transform .1s; }
+
+    /* Liste als Karten, die ganze Karte ist antippbar */
+    .scroll:has(table.stack) { background: none; border: 0; overflow: visible; }
+    table.liste.stack, .stack tbody { display: block; }
+    .liste.stack tr { position: relative; background: var(--panel); border: 1px solid var(--linie); border-radius: 14px; margin-bottom: 10px;
+                      padding: 14px 16px; box-shadow: 0 1px 3px rgb(0 0 0 / .05); transition: transform .12s, box-shadow .12s;
+                      animation: rein .35s ease-out backwards; }
+    .liste.stack tr:last-child { border-bottom: 1px solid var(--linie); }
+    .liste.stack tr:nth-child(2) { animation-delay: .04s; } .liste.stack tr:nth-child(3) { animation-delay: .08s; }
+    .liste.stack tr:nth-child(4) { animation-delay: .12s; } .liste.stack tr:nth-child(n+5) { animation-delay: .16s; }
+    .liste.stack tr:has(a.fall) { padding-right: 40px; }
+    .liste.stack tr:has(a.fall)::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px;
+                      border: solid var(--leise); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); }
+    .liste.stack a.fall::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    .liste.stack tr:has(a.fall:active) { transform: scale(.98); box-shadow: none; }
+    .liste.stack tr.ungelesen { box-shadow: inset 4px 0 0 var(--akzent), 0 1px 3px rgb(0 0 0 / .05); }
+    .liste.stack a.fall:focus-visible { outline: none; }
+    .liste.stack tr:has(a.fall:focus-visible) { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+    /* Karten und Kacheln */
+    .karte, .kachel, .leer { animation: rein .35s ease-out backwards; }
+    .karte { border-radius: 14px; box-shadow: 0 1px 3px rgb(0 0 0 / .05); }
+    .kachel { position: relative; border-radius: 14px; padding-right: 40px; box-shadow: 0 1px 3px rgb(0 0 0 / .05); transition: transform .12s, box-shadow .12s; }
+    .kachel::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px;
+                     border: solid var(--leise); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); }
+    .kachel:active { transform: scale(.98); box-shadow: none; }
+    .kachel.warn { box-shadow: inset 4px 0 0 var(--warn), 0 1px 3px rgb(0 0 0 / .05); }
+    .kacheln .kachel:nth-child(2) { animation-delay: .04s; } .kacheln .kachel:nth-child(3) { animation-delay: .08s; }
+    .kacheln .kachel:nth-child(n+4) { animation-delay: .12s; }
+
+    .btn, .chip { transition: transform .1s, background .15s; }
+    .btn:active, .chip:active { transform: scale(.97); }
+
+    /* Navigation unten: durchscheinend, aktiver Punkt als Pille */
+    .tabbar { background: color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+              box-shadow: 0 -2px 16px rgb(0 0 0 / .06); }
+    .tabbar a { padding-top: 7px; }
+    .tabbar a .i { box-sizing: content-box; padding: 4px 18px; border-radius: 99px; transition: background .2s, padding .2s; }
+    .tabbar a[aria-current] .i { background: var(--akzent-hell); }
+    .tabbar a:active .i { background: color-mix(in srgb, var(--akzent) 18%, transparent); }
+    .tabbar .n { top: 2px; left: calc(50% + 8px); box-shadow: 0 0 0 2px var(--panel); }
+}
+@media (max-width: 800px) and (prefers-reduced-motion: reduce) {
+    .karte, .kachel, .leer, .liste.stack tr { animation: none; }
+    .kachel, .liste.stack tr, .btn, .chip { transition: none; }
+}

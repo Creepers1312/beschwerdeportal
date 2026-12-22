@@ -68,7 +68,7 @@ Schlüssel. Heute: getrennte Container mit jeweils nur den Rechten, die sie brau
 | Maßnahme | Wirkung |
 |---|---|
 | **Ende-zu-Ende-Verschlüsselung der Inhalte** (libsodium „sealed box“, X25519) | Betreff, Beschwerde und Kommentare stehen nur verschlüsselt in der Datenbank und in den Sicherungen. Der externe Teil kann nur verschlüsseln – selbst wenn er übernommen wird, kann er keine einzige Beschwerde lesen. |
-| **Getrennte Datenbankrollen** | `…_extern` darf ausschließlich die Funktionen `beschwerde_einreichen()`, `erscheinungsbild()`, `logo_lesen()` und `symbol_lesen()` aufrufen (kein SELECT, kein INSERT auf Tabellen) – also einreichen und Logo, Web-Symbol und Farbe für die Anzeige holen, sonst nichts. `…_intern` darf lesen/schreiben, aber das Schema nicht ändern. Migrationen laufen als Eigentümer im kurzlebigen Dienst `migrate`, Sicherungen im Dienst `sicherung` (nur im DB-Netz, ohne Zugang nach außen, ohne den privaten Schlüssel). |
+| **Getrennte Datenbankrollen** | `…_extern` darf ausschließlich die Funktionen `beschwerde_einreichen()`, `erscheinungsbild()`, `logo_lesen()`, `symbol_lesen()` und `rechtliches()` aufrufen (kein SELECT, kein INSERT auf Tabellen) – also einreichen und Logo, Web-Symbol, Farbe und rechtliche Angaben für die Anzeige holen, sonst nichts. `…_intern` darf lesen/schreiben, aber das Schema nicht ändern. Migrationen laufen als Eigentümer im kurzlebigen Dienst `migrate`, Sicherungen im Dienst `sicherung` (nur im DB-Netz, ohne Zugang nach außen, ohne den privaten Schlüssel). |
 | **Getrennte Netze** | `extern` erreicht nur die Datenbank – nicht `intern`, nicht `worker`, nicht das Internet über die DB-Netze. Die DB-Netze sind `internal`. |
 | **Anonymität** | Kein Access-Log im externen Apache, Fehlerprotokoll ohne Client-IP, nur Eingangsdatum ohne Uhrzeit, kein Referrer, keine externen Schriften/Skripte, Sitzungs-Cookie nur für die Sicherheitsprüfung und nach dem Absenden gelöscht. |
 | **Gehärtete Container** | `read_only`, `cap_drop: ALL`, `no-new-privileges`, Apache als `www-data` auf Port 8080, Speicher-/CPU-Grenzen, Log-Rotation, `disable_functions` für Shell-Aufrufe. Datei-Uploads nur im internen Bereich für Logo und Web-Symbol (eine Datei, höchstens 2 MB, wird als PNG neu erzeugt); das Formular nimmt keine Dateien an. |
@@ -141,7 +141,7 @@ Alles liegt im Projektordner, z. B. `/opt/beschwerdeportal`:
 | `.env` | alle Einstellungen, Passwörter und der Schlüssel für die Inhalte (`chmod 600`) |
 | `daten/postgres/` | die Datenbank (`DATEN_DIR`); gehört dem Datenbank-Benutzer im Container, Inhalte verschlüsselt |
 | `backups/` | Sicherungen (`BACKUP_DIR`) |
-| `inhalte/` | optional Logo, Web-Symbol, eigene Datenschutzerklärung, Anleitung |
+| `inhalte/` | optional Logo, Web-Symbol, eigene Datenschutzhinweise, eigenes Impressum, Anleitung |
 
 Für eine Sicherung des ganzen Servers reicht der Projektordner. Die Datenbankdateien nur bei gestoppten
 Containern kopieren – im laufenden Betrieb sind die Sicherungen (oder `./deploy.sh backup`) der richtige Weg.
@@ -331,9 +331,20 @@ Alle Werte mit Erklärung: [`.env.example`](.env.example). Die wichtigsten:
 ## Eigene Inhalte
 
 Optional im Ordner `inhalte/` (nicht in Git, schreibgeschützt eingebunden, ohne Neustart wirksam):
-`logo.png`, `symbol.png` (Web-Symbol, quadratisch), `datenschutz.html` (eigene Datenschutzerklärung als HTML-Ausschnitt, auf Englisch optional
-`datenschutz.en.html`) und `anleitung.pdf`
+`logo.png`, `symbol.png` (Web-Symbol, quadratisch), `datenschutz.html` (eigene Datenschutzhinweise als HTML-Ausschnitt, auf Englisch optional
+`datenschutz.en.html`), `impressum.html` (eigenes Impressum unter `/impressum`) und `anleitung.pdf`
 (eigene Anwenderdokumentation, unter „Hilfe“ zusätzlich zur eingebauten Anleitung verlinkt). Logo und Anleitung eines älteren Portals können direkt dorthin kopiert werden.
+
+### Impressum und Datenschutzhinweise
+
+Das Formular ist öffentlich erreichbar und richtet sich auch an Externe (z. B. Fremdfirmen oder Anwohner). Damit es
+abmahnsicher ist, unter **Einstellungen → Rechtliche Angaben** den Verantwortlichen (Betreiber, Anschrift,
+Datenschutz-Kontakt, ggf. Datenschutzbeauftragte(r)) und den **Link zum Impressum** eintragen. Das Impressum erscheint
+dann unten auf jeder Seite, die mitgelieferten Datenschutzhinweise (Art. 13 DSGVO) übernehmen die Angaben und die
+Löschfrist `AUFBEWAHRUNG_MONATE`. Solange etwas fehlt, ist die Kachel orange. Die Vorlage ist keine Rechtsberatung –
+bitte von der oder dem Datenschutzbeauftragten prüfen lassen. Die Hinweise sagen zu, dass keine IP-Adressen gespeichert
+werden: Ein vorgeschalteter Reverse Proxy darf für die Adresse des Formulars daher **kein Zugriffsprotokoll** führen
+(im Nginx Proxy Manager z. B. unter „Advanced“: `access_log off;`).
 
 Logo, Web-Symbol und Hausfarbe lassen sich am einfachsten unter **Einstellungen → Erscheinungsbild** setzen; sie liegen dann in
 der Datenbank (und damit in den Sicherungen) und gelten sofort für Formular und internen Bereich. Ohne Eintrag dort

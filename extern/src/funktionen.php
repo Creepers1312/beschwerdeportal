@@ -269,6 +269,50 @@ function erscheinungsbild(): array
     return $e;
 }
 
+/**
+ * Rechtliche Angaben aus den Einstellungen (Betreiber, Anschrift, Kontakt, Datenschutzbeauftragte(r), Impressum,
+ * bearbeitende Stelle) – über die Funktion rechtliches(), ohne Tabellenrechte.
+ *
+ * @return array<string, string>
+ */
+function rechtliches(): array
+{
+    static $r = null;
+    if ($r === null) {
+        $r = [];
+        try {
+            foreach (db()->query('SELECT name, wert FROM rechtliches()')->fetchAll(PDO::FETCH_ASSOC) as $z) {
+                $r[substr((string) $z['name'], 6)] = (string) $z['wert'];
+            }
+        } catch (Throwable $ex) {
+            error_log('Beschwerdeportal extern: Rechtliche Angaben nicht lesbar: ' . $ex->getMessage());
+        }
+    }
+    return $r;
+}
+
+/** Link zum Impressum: eigene Seite (inhalte/impressum.html), sonst der eingetragene Link, sonst null. */
+function impressum_url(): ?string
+{
+    if (inhalt_datei('impressum.html')) {
+        return url('/impressum');
+    }
+    $u = rechtliches()['impressum_url'] ?? '';
+    return preg_match('#^https?://[^\s<>"]+$#i', $u) ? $u : null;
+}
+
+/** Text mit Zeilenumbrüchen sicher ausgeben. */
+function mehrzeilig(string $text): string
+{
+    return nl2br(e($text), false);
+}
+
+/** Löschfrist für abgeschlossene Vorgänge in Monaten (0 = keine automatische Löschung). */
+function aufbewahrung(): int
+{
+    return max(0, (int) env('AUFBEWAHRUNG_MONATE', '24'));
+}
+
 /** Akzentfarbe (#rrggbb) oder null (Standard im CSS). */
 function akzent(): ?string
 {

@@ -81,6 +81,8 @@ $r->post('/einstellungen/symbol', [E::class, 'symbol'], 'einstellungen');
 $r->post('/einstellungen/symbol/loeschen', [E::class, 'symbolLoeschen'], 'einstellungen');
 $r->get('/einstellungen/erscheinungsbild', [E::class, 'erscheinungsbild'], 'einstellungen');
 $r->get('/einstellungen/datenschutz', [E::class, 'datenschutz'], 'einstellungen');
+$r->get('/einstellungen/rechtliches', [E::class, 'rechtliches'], 'einstellungen');
+$r->post('/einstellungen/rechtliches', [E::class, 'rechtlichesSpeichern'], 'einstellungen');
 $r->get('/einstellungen/sicherungen', [E::class, 'sicherungen'], 'admin');
 $r->post('/einstellungen/sicherungen', [E::class, 'sicherungenSpeichern'], 'admin');
 $r->post('/einstellungen/sicherungen/jetzt', [E::class, 'sicherungJetzt'], 'admin');

@@ -1,7 +1,7 @@
 <div class="kopf">
     <div>
         <h1>Einstellungen</h1>
-        <p class="leise"><?= App\Core\Auth::admin() ? 'Mitglieder, Zugriff, E-Mail-Versand, Sicherungen und Erscheinungsbild.' : 'Erscheinungsbild und Datenschutz.' ?></p>
+        <p class="leise"><?= App\Core\Auth::admin() ? 'Mitglieder, Zugriff, E-Mail-Versand, Sicherungen, Erscheinungsbild und rechtliche Angaben.' : 'Erscheinungsbild, rechtliche Angaben und Datenschutz.' ?></p>
     </div>
 </div>
 

@@ -4,6 +4,7 @@
 //   ANLEITUNG_DEMO=1 PIPER=/pfad/zu/piper STIMME=/pfad/zu/de_DE-thorsten-high.onnx node tests/anleitung.js
 //
 // Umgebung: INTERN_URL (http://127.0.0.1:8080), EXTERN_URL (http://127.0.0.1:8081), NUR=bilder|videos,
+// VIDEOS=name,name (nur diese Videos neu erzeugen),
 // COMPOSE_FILE wie für docker compose. Braucht ffmpeg und Playwright mit Chromium. Ohne PIPER/STIMME entstehen
 // die Videos ohne Sprecher und ohne Untertitel. Alle Namen und Inhalte sind frei erfunden.
 const { chromium, devices } = require('playwright');
@@ -101,7 +102,7 @@ const ZEIGER = () => {
       await bild(p, 'konto');
       // ---------- Einstellungen ----------
       for (const [url, name] of [['/einstellungen', 'einstellungen'], ['/mitglieder', 'mitglieder'], ['/einstellungen/erscheinungsbild', 'erscheinungsbild'],
-        ['/einstellungen/sicherungen', 'sicherungen'], ['/einstellungen/datenschutz', 'datenschutz'], ['/protokoll', 'protokoll']]) {
+        ['/einstellungen/sicherungen', 'sicherungen'], ['/einstellungen/datenschutz', 'datenschutz'], ['/einstellungen/rechtliches', 'rechtliches'], ['/protokoll', 'protokoll']]) {
         await p.goto(INT + url);
         await bild(p, name);
       }
@@ -193,10 +194,10 @@ const ZEIGER = () => {
       'Sie steht dann unter Abgeschlossen und lässt sich dort jederzeit wieder öffnen.',
     ],
     'einreichen': [
-      'So reichen Beschäftigte eine Beschwerde ein. Das Formular ist ohne Anmeldung erreichbar.',
-      'Betreff und Beschwerde eintragen. Name, E-Mail-Adresse oder Uhrzeit werden nicht gespeichert.',
-      'Dann der Datenschutzerklärung zustimmen. Die Sicherheitsprüfung gegen Spam erledigt der Browser von selbst.',
-      'Nach dem Absenden ist die Beschwerde verschlüsselt gespeichert. Der Betriebsrat wird gesammelt benachrichtigt.',
+      'So wird eine Nachricht eingereicht. Das Formular ist ohne Anmeldung erreichbar, auch für Externe.',
+      'Betreff und Nachricht eintragen. Ein Name ist nicht nötig, IP-Adresse und Uhrzeit werden nicht gespeichert.',
+      'Dann bestätigen, dass die Datenschutzhinweise gelesen wurden. Die Sicherheitsprüfung gegen Spam erledigt der Browser von selbst.',
+      'Nach dem Senden ist die Nachricht verschlüsselt gespeichert. Der Betriebsrat wird gesammelt benachrichtigt.',
     ],
     'suchen': [
       'Oben wechseln Sie zwischen offenen und abgeschlossenen Beschwerden. Die Filter darunter grenzen die Liste ein.',
@@ -214,7 +215,7 @@ const ZEIGER = () => {
     'einstellungen': [
       'Unter Einstellungen liegen alle Verwaltungspunkte als Kacheln, jeweils mit dem aktuellen Stand.',
       'Im Erscheinungsbild legen Sie Logo, Web-Symbol und die Hausfarbe fest.',
-      'Die neue Farbe gilt sofort, auch im Formular für die Beschäftigten.',
+      'Die neue Farbe gilt sofort, auch im öffentlichen Formular.',
       'Unter Sicherungen sehen Sie alle Sicherungen der Datenbank. Mit Jetzt sichern legen Sie sofort eine an.',
     ],
   };
@@ -231,6 +232,7 @@ const ZEIGER = () => {
   }
 
   async function video(name, email, ablauf) {
+    if (process.env.VIDEOS && !process.env.VIDEOS.split(',').includes(name)) return;
     beispieldaten();   // jedes Video beginnt mit denselben Daten
     const saetze = sprache(name);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...basis, recordVideo: { dir: ROH, size: { width: 1280, height: 720 } } });

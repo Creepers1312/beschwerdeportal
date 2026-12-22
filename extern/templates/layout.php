@@ -28,8 +28,11 @@
     <?= $inhalt ?>
 </main>
 <footer class="fuss">
-    <a href="<?= e(url('/datenschutz')) ?>"><?= e(t('Datenschutzerklärung', 'Privacy policy')) ?></a>
-    <a href="<?= e(url('/anonymitaet')) ?>"><?= e(t('Was bedeutet anonym?', 'What does anonymous mean?')) ?></a>
+    <?php if ($impressum = impressum_url()): ?>
+        <a href="<?= e($impressum) ?>"<?= str_starts_with($impressum, 'http') ? ' rel="noopener noreferrer" target="_blank"' : '' ?>><?= e(t('Impressum', 'Legal notice')) ?></a>
+    <?php endif; ?>
+    <a href="<?= e(url('/datenschutz')) ?>"><?= e(t('Datenschutz', 'Privacy')) ?></a>
+    <a href="<?= e(url('/anonymitaet')) ?>"><?= e(t('Anonymität', 'Anonymity')) ?></a>
 </footer>
 </body>
 </html>

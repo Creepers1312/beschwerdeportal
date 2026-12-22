@@ -10,11 +10,12 @@ use App\Core\View;
 use App\Konfiguration;
 use App\Logo;
 use App\Mailer;
+use App\Rechtliches;
 use App\Sicherungen;
 
 /**
  * Einstellungen: Übersicht mit Kacheln und je eine Seite für E-Mail-Versand, Sicherungen, Erscheinungsbild und
- * Datenschutz. Erscheinungsbild ab Rolle „Einstellungen“; Mailserver und Sicherungen nur Administratoren (über den
+ * Datenschutz, Rechtliche Angaben. Erscheinungsbild und Rechtliche Angaben ab Rolle „Einstellungen“; Mailserver und Sicherungen nur Administratoren (über den
  * Mailserver laufen die Links für „Passwort vergessen“ – wer ihn umlenkt, könnte sonst fremde Konten übernehmen).
  */
 final class EinstellungenController
@@ -50,6 +51,8 @@ final class EinstellungenController
             $teile[] = 'Web-Symbol';
         }
         $system[] = ['/einstellungen/erscheinungsbild', 'Erscheinungsbild', implode(' · ', $teile), false];
+        $fehlt = Rechtliches::fehlt();
+        $system[] = ['/einstellungen/rechtliches', 'Rechtliche Angaben', $fehlt ? 'Fehlt: ' . implode(', ', $fehlt) : 'Impressum und Verantwortlicher eingetragen', (bool) $fehlt];
         $monate = env_int('AUFBEWAHRUNG_MONATE', 24);
         $system[] = ['/einstellungen/datenschutz', 'Datenschutz', $monate > 0 ? "Abgeschlossene Beschwerden werden nach $monate Monaten gelöscht" : 'Keine automatische Löschfrist', $monate <= 0];
         $gruppen['System'] = $system;
@@ -89,6 +92,36 @@ final class EinstellungenController
             'sitzung' => env_int('SITZUNG_MINUTEN', 30),
             'sicherungVerschluesselt' => Sicherungen::verschluesselt(),
         ], 'Datenschutz');
+    }
+
+    // ------------------------------------------------------------ Rechtliche Angaben
+
+    public function rechtliches(): void
+    {
+        View::render('einstellungen/rechtliches', [
+            'werte' => Rechtliches::alle(),
+            'fehlt' => Rechtliches::fehlt(),
+            'eigenesImpressum' => inhalt_datei('impressum.html') !== null,
+            'eigeneDatenschutz' => inhalt_datei('datenschutz.html') !== null,
+            'formular' => rtrim((string) env('EXTERN_URL', ''), '/'),
+        ], 'Rechtliche Angaben');
+    }
+
+    public function rechtlichesSpeichern(): void
+    {
+        [$werte, $fehler] = Rechtliches::pruefen($_POST);
+        if ($fehler !== null) {
+            flash('fehler', $fehler);
+        } else {
+            Db::transaction(function () use ($werte): void {
+                foreach ($werte as $name => $wert) {
+                    Konfiguration::setzen('recht.' . $name, $wert);
+                }
+            });
+            Db::log('einstellungen_rechtliches', null, null, ['felder' => array_keys(array_filter($werte, fn ($w) => $w !== null))]);
+            flash('ok', 'Rechtliche Angaben gespeichert. Sie gelten sofort im Formular.');
+        }
+        redirect('/einstellungen/rechtliches');
     }
 
     // ------------------------------------------------------------ Sicherungen

@@ -76,13 +76,13 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   {
     const [cs, ps] = await neu({ locale: 'en-US' });
     await ps.goto(EXT + '/');
-    ok(await ps.locator('html').getAttribute('lang') === 'en' && await ps.locator('button[type=submit]').innerText() === 'Submit', 'englischer Browser: Formular auf Englisch');
+    ok(await ps.locator('html').getAttribute('lang') === 'en' && await ps.locator('button[type=submit]').innerText() === 'Send message', 'englischer Browser: Formular auf Englisch');
     await ps.click('.sprachen a[hreflang=de]');
-    ok(await ps.locator('button[type=submit]').innerText() === 'Absenden', 'auf Deutsch umgeschaltet');
+    ok(await ps.locator('button[type=submit]').innerText() === 'Nachricht senden', 'auf Deutsch umgeschaltet');
     await ps.click('.fuss a[href*="datenschutz"]');
-    ok(await ps.locator('h1').innerText() === 'Datenschutzerklärung', 'Sprachwahl bleibt beim Wechsel der Seite');
+    ok(await ps.locator('h1').innerText() === 'Datenschutzhinweise', 'Sprachwahl bleibt beim Wechsel der Seite');
     await ps.click('.sprachen a[hreflang=en]');
-    ok(await ps.locator('h1').innerText() === 'Privacy policy', 'Datenschutzerklärung auf Englisch');
+    ok(await ps.locator('h1').innerText() === 'Privacy notice', 'Datenschutzhinweise auf Englisch');
     await ps.goto(EXT + '/?sprache=de');
     await ps.fill('#betreff', `Test ${T}: Sprache`); await ps.fill('#beschwerde', 'Text'); await ps.check('input[name=datenschutz]');
     await ps.waitForSelector('#pruefung.ok', { timeout: 60000 });
@@ -242,6 +242,30 @@ const bild = async (p, name, voll = true) => { if (BILDER) await p.screenshot({ 
   await pi.click('button:has-text("Logo entfernen")');
   ok((await pi.locator('.meldung.ok').innerText()).includes('Logo entfernt'), 'Einstellungen zurückgesetzt');
   ok((await pi.locator('link[rel=icon]').getAttribute('href')) === '/assets/icon.svg', 'Web-Symbol zurückgesetzt');
+
+  // Rechtliche Angaben: Impressum-Link und Verantwortlicher erscheinen im Formular (danach zurückgesetzt)
+  {
+    await pi.goto(INT + '/einstellungen/rechtliches');
+    const felder = ['stelle', 'betreiber', 'anschrift', 'kontakt', 'dsb', 'impressum_url'];
+    const alt = {}; for (const f of felder) alt[f] = await pi.inputValue('#' + f);
+    await pi.fill('#impressum_url', 'javascript:alert(1)'); await pi.locator('#impressum_url').evaluate(e => e.type = 'text');
+    await pi.click('#rechtliches button.btn.primaer');
+    ok(await pi.locator('.meldung.fehler').isVisible(), 'Impressum: nur http(s)-Links');
+    await pi.fill('#stelle', 'Prüfstelle ' + T); await pi.fill('#betreiber', 'Muster <b>GmbH</b>');
+    await pi.fill('#anschrift', 'Musterstraße 1\n12345 Musterstadt'); await pi.fill('#kontakt', 'datenschutz@example.com');
+    await pi.fill('#dsb', ''); await pi.fill('#impressum_url', 'https://www.example.com/impressum');
+    await pi.click('#rechtliches button.btn.primaer');
+    ok((await pi.locator('.meldung.ok').innerText()).includes('gespeichert'), 'Rechtliche Angaben gespeichert');
+    await pe.goto(EXT + '/?sprache=de');
+    ok(await pe.locator('.fuss a', { hasText: 'Impressum' }).getAttribute('href') === 'https://www.example.com/impressum', 'Impressum-Link im Fuß des Formulars');
+    await pe.goto(EXT + '/datenschutz?sprache=de');
+    const text = await pe.locator('main').innerText();
+    ok(text.includes('Muster <b>GmbH</b>') && text.includes('12345 Musterstadt') && text.includes('Prüfstelle ' + T), 'Datenschutzhinweise nennen Verantwortlichen und Empfänger (Text maskiert)');
+    ok(!/Betriebsrat/.test(await (await pe.request.get(EXT + '/?sprache=de')).text()), 'Formular nennt keine internen Stellen');
+    await pi.goto(INT + '/einstellungen/rechtliches');
+    for (const f of felder) await pi.fill('#' + f, alt[f]);
+    await pi.click('#rechtliches button.btn.primaer');
+  }
 
   // Sicherungen: Zeitplan speichern, „Jetzt sichern“ – der Dienst „sicherung“ legt die Datei an und meldet sie
   await pi.goto(INT + '/einstellungen/sicherungen');

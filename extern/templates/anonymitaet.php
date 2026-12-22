@@ -1,26 +1,34 @@
 <section class="karte text">
 <?php if (sprache() === 'en'): ?>
-    <h1>What is anonymity on the internet?</h1>
-    <p>It means that the logs – the recording of activity on a website – are not kept on the server.</p>
-    <p>Such logs record which IP address, which web browser, which page and at what time someone visited the website.</p>
-    <p><b>This complaint portal keeps no such log.</b> In addition:</p>
+    <h1>Anonymity</h1>
+    <p>You can use this form without giving your name. We cannot tell who sent a message unless you tell us yourself.</p>
+    <h2>How we protect your anonymity</h2>
     <ul>
-        <li>Only the date of receipt is stored, not the time.</li>
-        <li>Subject and complaint are stored encrypted and can only be read by the works council.</li>
-        <li>No content is loaded from other providers (no fonts, statistics or advertising).</li>
+        <li>No IP addresses and no access logs are stored.</li>
+        <li>Only the date of receipt is recorded, not the time.</li>
+        <li>Your message is stored in encrypted form.</li>
+        <li>No analytics, advertising or content from other providers is used.</li>
     </ul>
-    <p>Please bear in mind: what you write in the complaint yourself (names, department, shifts) may allow conclusions about you.</p>
+    <h2>What you can do yourself</h2>
+    <ul>
+        <li>Details in your text – such as names, places, times or circumstances only you know – may allow conclusions about you. Choose your wording accordingly if you want to remain anonymous.</li>
+        <li>If you would like a reply, you can include a contact option in your message, for example an e-mail address created just for this purpose.</li>
+    </ul>
 <?php else: ?>
-    <h1>Was ist Anonymität im Internet?</h1>
-    <p>Damit ist gemeint, dass die Logs, also das Aufzeichnen der Aktivität auf der jeweiligen Webseite, serverseitig nicht dokumentiert werden.</p>
-    <p>In diesen „Logs“ wird dokumentiert, welche IP-Adresse, welcher Internetbrowser, auf welcher Webseite sowie um welche Uhrzeit jemand die Webseite besucht hat.</p>
-    <p><b>Dieses Beschwerdeportal führt kein solches Protokoll.</b> Zusätzlich gilt:</p>
+    <h1>Anonymität</h1>
+    <p>Sie können dieses Formular nutzen, ohne Ihren Namen anzugeben. Wir können nicht erkennen, wer eine Nachricht gesendet hat – es sei denn, Sie teilen es uns selbst mit.</p>
+    <h2>So schützen wir Ihre Anonymität</h2>
     <ul>
-        <li>Gespeichert wird nur das Datum des Eingangs, keine Uhrzeit.</li>
-        <li>Betreff und Beschwerde werden verschlüsselt gespeichert und können nur vom Betriebsrat gelesen werden.</li>
-        <li>Es werden keine Inhalte von anderen Anbietern geladen (keine Schriften, Statistiken oder Werbung).</li>
+        <li>Es werden keine IP-Adressen und keine Zugriffsprotokolle gespeichert.</li>
+        <li>Vom Eingang wird nur das Datum festgehalten, keine Uhrzeit.</li>
+        <li>Ihre Nachricht wird verschlüsselt gespeichert.</li>
+        <li>Es werden keine Analyse- oder Werbedienste und keine Inhalte anderer Anbieter eingebunden.</li>
     </ul>
-    <p>Bitte bedenken Sie: Was Sie selbst in die Beschwerde schreiben (Namen, Abteilung, Schichten), kann Rückschlüsse auf Sie erlauben.</p>
+    <h2>Was Sie selbst beachten können</h2>
+    <ul>
+        <li>Angaben im Text – etwa Namen, Orte, Zeitpunkte oder Umstände, die nur Sie kennen – können Rückschlüsse auf Sie zulassen. Formulieren Sie entsprechend, wenn Sie anonym bleiben möchten.</li>
+        <li>Wenn Sie eine Rückmeldung wünschen, können Sie in Ihrer Nachricht eine Kontaktmöglichkeit angeben, zum Beispiel eine eigens dafür angelegte E-Mail-Adresse.</li>
+    </ul>
 <?php endif; ?>
-    <p><a class="btn" href="<?= e(url('/')) ?>"><?= e(t('Zurück', 'Back')) ?></a></p>
+    <p><a class="btn" href="<?= e(url('/')) ?>"><?= e(t('Zurück zum Formular', 'Back to the form')) ?></a></p>
 </section>
