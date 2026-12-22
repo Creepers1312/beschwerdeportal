@@ -31,6 +31,11 @@ Db::transaction(function (): void {
     Db::exec('DELETE FROM passwort_link');
     Db::exec("DELETE FROM konfiguration WHERE name LIKE 'mail.%' OR name IN ('farbe', 'sicherung.anfrage')");
     Db::exec('DELETE FROM bild');
+    Db::exec("DELETE FROM konfiguration WHERE name LIKE 'recht.%'");
+    foreach (['stelle' => 'Betriebsrat', 'betreiber' => 'Muster GmbH', 'anschrift' => "Musterstraße 1\n12345 Musterstadt",
+              'kontakt' => 'datenschutz@example.com', 'impressum_url' => 'https://www.example.com/impressum'] as $name => $wert) {
+        Db::exec('INSERT INTO konfiguration (name, wert) VALUES (?, ?)', ['recht.' . $name, $wert]);
+    }
 
     $mitglieder = [
         // E-Mail => [Vorname, Nachname, Rolle, Passwort gesetzt]

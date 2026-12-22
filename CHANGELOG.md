@@ -6,6 +6,19 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Neu
+- **Rechtliche Angaben** (Einstellungen, ab Rolle „Einstellungen“): Betreiber, Anschrift, Datenschutz-Kontakt,
+  Datenschutzbeauftragte(r), bearbeitende Stelle und Link zum Impressum. Das Formular zeigt das Impressum unten auf jeder
+  Seite; die Datenschutzhinweise übernehmen die Angaben. Solange Impressum oder Verantwortlicher fehlen, ist die Kachel
+  orange. Alternativ eigenes Impressum als `inhalte/impressum.html`.
+
+### Geändert
+- **Texte im Formular überarbeitet:** professioneller und ohne interne Angaben, weil auch Externe (Fremdfirmen,
+  Anwohner) das Formular nutzen. Es nennt den Betriebsrat nicht mehr, spricht von „Nachricht“ statt „Beschwerde“ und
+  weist auf sparsame Angaben zu Dritten hin.
+- **Datenschutzhinweise nach Art. 13 DSGVO neu:** Verantwortlicher, Zweck und Rechtsgrundlage, Empfänger,
+  Speicherdauer (aus `AUFBEWAHRUNG_MONATE`), Cookie nach § 25 TDDDG, Betroffenenrechte und Beschwerderecht.
+  Das Häkchen bestätigt jetzt „Datenschutzhinweise gelesen“ statt einer (unwirksamen) Einwilligung in die
+  Datenschutzerklärung. **Nach dem Update unter Einstellungen › Rechtliche Angaben die Angaben eintragen.**
 - **Anleitung mit Videos** unter „Hilfe“: bebilderte Anwenderanleitung für alle Rollen (Anmelden, Bearbeiten, Suchen,
   Löschen, Formular und Anonymität, Benachrichtigung, Einstellungen, Mein Konto, Handy, häufige Fragen) mit fünf kurzen
   Videos mit Sprecher und Untertiteln. Sie übernimmt Name, Logo, Farbe und die eingestellten Fristen des Portals.

@@ -117,3 +117,5 @@ fieldset.mensch { display: grid; gap: 10px; }
     .fuss-knopf .btn { width: 100%; }
     textarea { min-height: 200px; }
 }
+.formular .einleitung { margin: -10px 0 0; color: var(--leise); text-align: center; }
+.karte.text address { font-style: normal; }

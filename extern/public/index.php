@@ -42,16 +42,16 @@ try {
                 $formular(t('Bitte prüfen Sie Ihre Eingaben und senden Sie das Formular erneut.', 'Please check your input and submit the form again.'));
             }
             if ($betreff === '' || $beschwerde === '') {
-                $formular(t('Bitte Betreff und Beschwerde ausfüllen.', 'Please fill in subject and complaint.'));
+                $formular(t('Bitte füllen Sie Betreff und Nachricht aus.', 'Please fill in the subject and your message.'));
             }
             if (($_POST['datenschutz'] ?? '') !== 'ja') {
-                $formular(t('Bitte bestätigen Sie die Datenschutzerklärung.', 'Please accept the privacy policy.'));
+                $formular(t('Bitte bestätigen Sie, dass Sie die Datenschutzhinweise gelesen haben.', 'Please confirm that you have read the privacy notice.'));
             }
             if (!mensch_geprueft()) {
                 $formular(t('Die Sicherheitsprüfung ist fehlgeschlagen. Ihr Text ist erhalten – bitte erneut absenden.', 'The security check failed. Your text has been kept – please submit again.'));
             }
             if (!einreichen($betreff, $beschwerde)) {
-                $formular(t('Im Moment gehen sehr viele Beschwerden ein. Bitte versuchen Sie es in einer Stunde erneut.', 'There are a lot of submissions right now. Please try again in an hour.'), 429);
+                $formular(t('Das Formular ist im Moment stark ausgelastet. Bitte versuchen Sie es später erneut.', 'The form is very busy at the moment. Please try again later.'), 429);
             }
             sitzung_beenden();
             weiter(url('/danke'));
@@ -91,11 +91,19 @@ try {
         case 'GET /anonymitaet':
             seite('anonymitaet');
 
+        case 'GET /impressum':
+            // Eigenes Impressum (inhalte/impressum.html), sonst Weiterleitung auf den eingetragenen Link
+            if (inhalt_datei('impressum.html')) {
+                seite('impressum');
+            }
+            $ziel = impressum_url();
+            $ziel ? weiter($ziel) : seite('fehler', ['meldung' => t('Seite nicht gefunden.', 'Page not found.')], 404);
+
         default:
             seite('fehler', ['meldung' => t('Seite nicht gefunden.', 'Page not found.')], 404);
     }
 } catch (Throwable $e) {
     // Ins Fehlerprotokoll nur die Meldung – nie Eingaben oder Anfragedaten
     error_log('Beschwerdeportal extern: ' . get_class($e) . ': ' . $e->getMessage());
-    seite('fehler', ['meldung' => t('Die Beschwerde konnte gerade nicht gespeichert werden. Bitte versuchen Sie es später erneut.', 'Your complaint could not be saved right now. Please try again later.')], 503);
+    seite('fehler', ['meldung' => t('Ihre Nachricht konnte gerade nicht übermittelt werden. Bitte versuchen Sie es später erneut.', 'Your message could not be sent right now. Please try again later.')], 503);
 }

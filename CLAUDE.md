@@ -35,11 +35,11 @@ docker/   Dockerfile mit Zielen `intern`, `extern` und `sicherung` (intern + pg_
   `INHALT_SCHLUESSEL` nur im Dienst `intern` (worker bekommt ihn leer). Neue vertrauliche Felder ebenso verschlüsseln.
   deploy.sh erzeugt das Paar mit `openssl genpkey -algorithm X25519` (kompatibel zu libsodium).
 - **Rollen:** `<DB_USER>` = Eigentümer/Superuser (nur migrate, Sicherung, Import); `<DB_USER>_intern` DML ohne
-  Schema; `<DB_USER>_extern` nur `EXECUTE` auf `beschwerde_einreichen(bytea, bytea)`, `erscheinungsbild()`, `logo_lesen()`, `symbol_lesen()`
+  Schema; `<DB_USER>_extern` nur `EXECUTE` auf `beschwerde_einreichen(bytea, bytea)`, `erscheinungsbild()`, `logo_lesen()`, `symbol_lesen()`, `rechtliches()`
   (SECURITY DEFINER, `search_path` fest). Neue Tabellen bekommen die
   Rechte automatisch über `migrate.php` (GRANT … ON ALL TABLES). Einstellungen, die extern nicht beeinflussen darf,
   stehen in Tabelle `einstellung` (von migrate aus der .env gesetzt, intern nur lesend). In der Oberfläche
-  änderbare Werte (`mail.*`, `farbe`, `sicherung.*`) stehen in `konfiguration` (`App\Konfiguration`), Logo und
+  änderbare Werte (`mail.*`, `farbe`, `sicherung.*`, `recht.*` über `App\Rechtliches`) stehen in `konfiguration` (`App\Konfiguration`), Logo und
   Web-Symbol in `bild` (`App\Logo`, Art `logo`/`symbol`).
   SMTP-Passwort mit `sodium_crypto_secretbox`, Schlüssel aus `APP_KEY` (intern und worker, nicht extern).
 - **Benutzerrollen** (`mitglied.rolle`): `mitglied` < `einstellungen` < `admin` (`Auth::ROLLEN`, `Auth::darf()`,
@@ -76,6 +76,10 @@ docker/   Dockerfile mit Zielen `intern`, `extern` und `sicherung` (intern + pg_
   Formulartexte extern wie im ursprünglichen Portal, auf Deutsch und Englisch: `t('deutsch', 'english')`, Links über
   `url('/pfad')` (hängt `?sprache=` an, wenn gewählt), Sprache aus `?sprache=`/POST, sonst Accept-Language.
   Kein Sprach-Cookie (Anonymität). Texte für `pruefung.js` als `data-text-*` am Element `#pruefung`.
+- **Texte im Formular** neutral und professionell: es nutzen auch Externe (Fremdfirmen, Anwohner). Keine internen
+  Stellen (kein „Betriebsrat“), keine internen Abläufe; „Nachricht“ statt „Beschwerde“. Impressum-Link und
+  Datenschutzhinweise (Art. 13 DSGVO, Angaben aus Einstellungen › Rechtliche Angaben) müssen bleiben (Abmahnschutz);
+  das Häkchen bestätigt „gelesen“, keine Einwilligung. Zusagen in den Hinweisen (keine IP, nur Datum) nicht brechen.
 - Ein Gestaltungssystem für beide Teile: CSS-Variablen in `intern/public/assets/app.css` und
   `extern/public/assets/extern.css` (gleiche Werte – bei Änderungen beide anpassen). Intern kein JavaScript (CSP ohne script-src).
 - Symbole als Inline-SVG über `icon('name')` (Liste `ICONS` in `intern/src/helpers.php` bzw. `extern/src/funktionen.php`),

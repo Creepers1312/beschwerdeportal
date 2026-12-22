@@ -1,11 +1,16 @@
 <form class="karte formular" method="post" action="/" autocomplete="off">
     <h1><?= e(app_name()) ?></h1>
 
+    <p class="einleitung"><?= e(t('Über dieses Formular können Sie uns Hinweise, Anregungen und Beschwerden mitteilen – auf Wunsch anonym.',
+        'You can use this form to send us information, suggestions and complaints – anonymously if you wish.')) ?></p>
+
     <fieldset class="info">
-        <legend>Info</legend>
-        <p><?= e(t('Sie sind hier anonymisiert. Wenn Sie wollen, dass wir Kontakt mit Ihnen aufnehmen, können Sie gerne Ihre Kontaktdaten mit angeben.',
-            'You are anonymous here. If you want us to contact you, you are welcome to provide your contact details.')) ?></p>
-        <p class="klein"><a href="<?= e(url('/anonymitaet')) ?>"><?= e(t('Was bedeutet anonym?', 'What does anonymous mean?')) ?></a></p>
+        <legend><?= e(t('Hinweis', 'Note')) ?></legend>
+        <p><?= e(t('Sie müssen keinen Namen angeben. Wenn Sie eine Rückmeldung wünschen, nennen Sie bitte in Ihrer Nachricht, wie wir Sie erreichen können.',
+            'You do not have to give your name. If you would like a reply, please tell us in your message how we can reach you.')) ?></p>
+        <p><?= e(t('Bitte nennen Sie Namen anderer Personen und sensible Angaben (z. B. zur Gesundheit) nur, wenn sie für Ihr Anliegen nötig sind.',
+            'Please only mention other people by name or include sensitive details (e.g. about health) if this is necessary for your concern.')) ?></p>
+        <p class="klein"><a href="<?= e(url('/anonymitaet')) ?>"><?= e(t('Wie wird meine Anonymität geschützt?', 'How is my anonymity protected?')) ?></a></p>
     </fieldset>
 
     <?php if ($fehler): ?>
@@ -23,15 +28,15 @@
 
     <label for="betreff"><?= e(t('Betreff', 'Subject')) ?>
         <span class="feldhinweis"><?= e(t('Max. ' . BETREFF_MAX . ' Zeichen', 'Max. ' . BETREFF_MAX . ' characters')) ?></span>
-        <input id="betreff" name="betreff" type="text" maxlength="<?= BETREFF_MAX ?>" value="<?= e($betreff) ?>" placeholder="<?= e(t('Ihr Betreff …', 'Your subject …')) ?>" required>
+        <input id="betreff" name="betreff" type="text" maxlength="<?= BETREFF_MAX ?>" value="<?= e($betreff) ?>" placeholder="<?= e(t('Worum geht es?', 'What is it about?')) ?>" required>
     </label>
 
-    <label for="beschwerde"><?= e(t('Beschwerde', 'Complaint')) ?>
-        <textarea id="beschwerde" name="beschwerde" rows="12" maxlength="<?= BESCHWERDE_MAX ?>" placeholder="<?= e(t('Ihre Beschwerde …', 'Your complaint …')) ?>" required><?= e($beschwerde) ?></textarea>
+    <label for="beschwerde"><?= e(t('Ihre Nachricht', 'Your message')) ?>
+        <textarea id="beschwerde" name="beschwerde" rows="12" maxlength="<?= BESCHWERDE_MAX ?>" placeholder="<?= e(t('Beschreiben Sie Ihr Anliegen möglichst genau …', 'Please describe your concern as precisely as possible …')) ?>" required><?= e($beschwerde) ?></textarea>
     </label>
 
     <fieldset class="mensch">
-        <legend><?= e(t('Sind Sie ein Mensch?', 'Are you human?')) ?></legend>
+        <legend><?= e(t('Sicherheitsprüfung', 'Security check')) ?></legend>
         <div class="pruefung" id="pruefung" data-salz="<?= e($_SESSION['pow']) ?>" data-bits="<?= POW_BITS ?>"
              data-text-laeuft="<?= e(t('Wird automatisch geprüft …', 'Checking automatically …')) ?>"
              data-text-ok="<?= e(t('Bestätigt – Sie können absenden.', 'Confirmed – you can submit.')) ?>"
@@ -48,9 +53,9 @@
     </fieldset>
 
     <label class="check"><input type="checkbox" name="datenschutz" value="ja" required>
-        <span><?= t('Hiermit erkläre ich mich mit der <a href="' . e(url('/datenschutz')) . '" target="_blank" rel="noopener">Datenschutzerklärung</a> einverstanden.',
-            'I agree to the <a href="' . e(url('/datenschutz')) . '" target="_blank" rel="noopener">privacy policy</a>.') ?></span></label>
+        <span><?= t('Ich habe die <a href="' . e(url('/datenschutz')) . '" target="_blank" rel="noopener">Datenschutzhinweise</a> gelesen.',
+            'I have read the <a href="' . e(url('/datenschutz')) . '" target="_blank" rel="noopener">privacy notice</a>.') ?></span></label>
 
-    <div class="fuss-knopf"><button type="submit" class="btn primaer"><?= e(t('Absenden', 'Submit')) ?></button></div>
+    <div class="fuss-knopf"><button type="submit" class="btn primaer"><?= e(t('Nachricht senden', 'Send message')) ?></button></div>
 </form>
 <script src="/assets/pruefung.js?v=3" defer></script>
