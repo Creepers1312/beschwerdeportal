@@ -12,6 +12,10 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
   orange. Alternativ eigenes Impressum als `inhalte/impressum.html`.
 
 ### Geändert
+- **Handy-Ansicht lebendiger** (nur CSS, kein JavaScript): Beschwerden als antippbare Karten mit Pfeil, Filter in einer
+  wischbaren Zeile, Reiter als Umschalter, durchscheinende Navigation unten mit hervorgehobenem Punkt, Kacheln mit Pfeil,
+  sanftes Einblenden und Drück-Effekt. Im Formular schwebt die Karte über dem Kopfband, „Nachricht senden“ bleibt beim
+  Schreiben unten erreichbar. Wer „Bewegung reduzieren“ eingestellt hat, sieht keine Animationen.
 - **Texte im Formular überarbeitet:** professioneller und ohne interne Angaben, weil auch Externe (Fremdfirmen,
   Anwohner) das Formular nutzen. Es nennt den Betriebsrat nicht mehr, spricht von „Nachricht“ statt „Beschwerde“ und
   weist auf sparsame Angaben zu Dritten hin.
